@@ -1,0 +1,103 @@
+# FinSight — Phân công nhiệm vụ MVP
+
+**Trạng thái: đề xuất của AI 1 ngày 30/11/2026. Team cần xác nhận người nhận và hạn chót.** Mỗi người cập nhật cột trạng thái của mình (`TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`) ngay trong tệp này hoặc chuyển từng dòng thành GitHub Issue.
+
+## 1. Đã có gì để bắt đầu
+
+Phần AI 1 đã chạy được từ đầu đến cuối trên dữ liệu tổng hợp. Chi tiết, số liệu và hợp đồng ở [`docs/ai1-handoff.md`](ai1-handoff.md).
+
+- Hàm gọi: `predictive_ai.forecasting.cashflow.assess_payment_risk(account_id, as_of_date, payment_amount, current_balance=None, *, context=None, method=None)`.
+- Hàm trả dict JSON gồm:
+  - Dự báo dòng tiền 7 ngày.
+  - Đường số dư khi không chi và khi có chi.
+  - Xác suất có ít nhất một ngày số dư cuối ngày âm, và mức tăng theo điểm phần trăm.
+  - Phân vị số dư, trạng thái và lý do.
+- Hợp đồng là `0.2-proposed`, **chưa được AI 2 duyệt**.
+- Kết quả holdout 4 tuần trên 13.317 cặp tài khoản–tuần: XGBoost có MAE tổng 7 ngày 427,04 USD. Baseline trung bình 4 tuần là 1.211,73 USD.
+- Hiệu năng đo trên máy dev (CPU, 50 tài khoản): import gói 0,47 giây, `load_risk_context()` 0,15 giây, mỗi lần gọi trung vị 8–16 ms, p95 32–45 ms.
+- Chạy thử ngay:
+
+```
+conda activate finguard
+python scripts/build_features.py && python scripts/train_cashflow_model.py
+python scripts/demo_payment_risk.py
+```
+
+Raw data không nằm trong Git. Mỗi người phải nhận bộ `data/raw/` qua kênh nội bộ của team, rồi chạy hai lệnh đầu để tạo `data/processed/`, `data/features/` và `artifacts/models/`.
+
+## 2. Ranh giới trách nhiệm
+
+| Lớp | Chủ sở hữu | Thư mục đề xuất |
+|---|---|---|
+| Dữ liệu, dự báo, chiếu số dư, rủi ro (`predictive_ai/`) | AI 1 | `predictive_ai/`, `scripts/`, `tests/` |
+| Quyết định, phương án thay thế, multi-agent, giải thích | AI 2 | `agents/` (gói mới) |
+| API, giao diện, triển khai, CI | Software Engineer | `services/api/`, `frontend/`, `.github/workflows/` |
+
+Quy tắc chung:
+- AI 2 và SE chỉ gọi `assess_payment_risk` và đọc các trường trong hợp đồng. Không đọc trực tiếp Parquet hay model.
+- Cần trường mới hoặc cần đổi hành vi thì mở yêu cầu cho AI 1. Không sửa `predictive_ai/` riêng lẻ.
+- Không commit `data/`, `artifacts/` hay tệp môi trường. `.gitignore` đã loại các thư mục này.
+- Mỗi việc làm trên một nhánh riêng, mở PR vào `main`, ghi kết quả test trong PR. Không force push vào `main`.
+
+## 3. Quyết định chung cần chốt trước (P0)
+
+| ID | Câu hỏi | Mặc định hiện tại | Người chốt |
+|---|---|---|---|
+| J-1 | Biến cố thiếu tiền tính theo 0 USD hay `−overdraft_limit`? | 0 USD | AI 2 + AI 1 |
+| J-2 | Khoản chi bị trừ khi nào? | Ngay sau khi D kết thúc, trước dòng tiền D+1 | AI 2 |
+| J-3 | Trong sản phẩm, số dư lấy từ đâu? | Caller truyền `current_balance` (bắt buộc với khoảng 54% tài khoản có số dư không khớp) | SE + AI 2 |
+| J-4 | Trường nào của đầu ra là bắt buộc với API và UI? | Toàn bộ hợp đồng 0.2 | SE + AI 2 |
+| J-5 | Kịch bản demo: tài khoản, ngày D, khoản chi | `A00000181`, 29/11/2026, 500 USD | Cả team |
+
+Khi J-1 đến J-4 được chốt, AI 1 nâng hợp đồng lên `0.2` (bỏ hậu tố `-proposed`) và ghi lại trong `docs/ai1-handoff.md`.
+
+## 4. AI 2 — lớp quyết định và multi-agent
+
+| ID | Ưu tiên | Việc | Phụ thuộc | Tiêu chí nghiệm thu | Trạng thái |
+|---|---|---|---|---|---|
+| A2-1 | P0 | Duyệt hợp đồng `0.2-proposed` (mục 8 của `ai1-handoff.md`), trả lời J-1 đến J-4 | — | Có danh sách thay đổi hoặc chữ ký đồng ý trong PR/issue | TODO |
+| A2-2 | P0 | Chính sách quyết định: từ `status`, `prob_any_eod_negative_7d`, `prob_any_eod_negative_7d_increase_pp` và `negative_immediately_after_decision`, suy ra khuyến nghị (ví dụ: an toàn / cân nhắc / nên hoãn) | A2-1 | Bảng quy tắc rõ ràng. Test bằng JSON mẫu cho cả 3 trạng thái `ok`, `insufficient_history`, `balance_unavailable`. Không đưa ra khuyến nghị khi thiếu dữ liệu | TODO |
+| A2-3 | P0 | Phương án thay thế bằng counterfactual: tìm số tiền lớn nhất mà rủi ro vẫn dưới ngưỡng, bằng cách gọi lại `assess_payment_risk` với các số tiền khác nhau | A2-2 | Tìm nhị phân theo số tiền; engine đảm bảo rủi ro không giảm khi số tiền tăng nếu giữ cùng seed. Mỗi đề xuất kèm đúng số liệu engine trả về | TODO |
+| A2-4 | P1 | Multi-agent: agent dự báo/rủi ro (gọi AI 1), agent mục tiêu (ngân sách, tiết kiệm), agent giải thích; phân tích xung đột giữa các mục tiêu | A2-2 | Luồng chạy được cho kịch bản demo J-5, có log quyết định của từng agent | TODO |
+| A2-5 | P1 | Giải thích cho người dùng | A2-2 | Mọi con số trong lời giải thích lấy nguyên từ kết quả. Nêu rõ giới hạn khi `evaluation_flags` có giá trị `false` | TODO |
+| A2-6 | P1 | Đề xuất hoãn thanh toán sang ngày khác | A1-2 | Cần AI 1 mở rộng hợp đồng (xem A1-2) | BLOCKED |
+
+Ghi chú cho AI 2:
+- Xác suất trả về là tỷ lệ kịch bản mô phỏng có ngày số dư âm, dưới các giả định đã ghi. Đây không phải xác suất ngân hàng từ chối giao dịch.
+- Hiệu chỉnh xác suất mới được đo trên nhóm tài khoản có số dư khớp, là nhóm an toàn hơn.
+- Dữ liệu không có nhãn gian lận, nên chưa có cơ sở cho tính năng chống lừa đảo.
+
+## 5. Software Engineer — API, giao diện, triển khai
+
+| ID | Ưu tiên | Việc | Phụ thuộc | Tiêu chí nghiệm thu | Trạng thái |
+|---|---|---|---|---|---|
+| SE-1 | P0 | API bọc `assess_payment_risk`, ví dụ `POST /v1/payment-risk`. Nạp context một lần khi khởi động. `ValueError` → HTTP 400. Các `status` dữ liệu trả HTTP 200 kèm trường `status` | A2-1 (schema) | Schema API khớp hợp đồng. Gọi thành công 3 tài khoản demo trong `scripts/demo_payment_risk.py`. Phản hồi không chứa NaN | TODO |
+| SE-2 | P0 | Giao diện demo: nhập tài khoản, ngày, số tiền, số dư (tùy chọn). Hiển thị hai đường số dư, dải p05–p95, xác suất trước và sau, thông báo trạng thái | SE-1 | Hiển thị đúng cả 3 trạng thái. Khi `balance_unavailable`, yêu cầu người dùng nhập số dư | TODO |
+| SE-3 | P0 | Môi trường tái lập: sửa `requirements-lock.txt` dòng 74 (đường dẫn build cục bộ của `packaging`), viết hướng dẫn hoặc script nhận `data/raw/` và chạy pipeline | — | Một máy sạch cài được từ lock, chạy được `build_features.py`, `train_cashflow_model.py`, `pytest` | TODO |
+| SE-4 | P1 | CI trên GitHub Actions: `ruff check .` và `pytest` | SE-3 | Test cần `data/raw/` phải được đánh dấu để bỏ qua có lý do khi CI không có dữ liệu. Phối hợp với AI 1 trước khi sửa test | TODO |
+| SE-5 | P1 | Test tích hợp đầu-cuối API → engine, cố định seed; đo độ trễ | SE-1 | Kết quả lặp lại được. So độ trễ với số đo ở mục 1 | TODO |
+| SE-6 | P2 | Đóng gói triển khai, chỉ chạy suy luận CPU | SE-3 | Image hoặc script khởi động không cần GPU | TODO |
+
+Ghi chú cho SE:
+- Server chỉ cần CPU. GPU chỉ dùng khi train.
+- Thêm framework web (ví dụ FastAPI) là phụ thuộc mới. Đặt nó trong requirements riêng của service để không ảnh hưởng `predictive_ai`, và báo team.
+- `as_of_date` không được muộn hơn ngày cuối có dữ liệu (29/11/2026), nếu không hàm ném `ValueError`.
+
+## 6. AI 1 — việc còn lại để hỗ trợ tích hợp
+
+| ID | Ưu tiên | Việc | Phụ thuộc | Tiêu chí nghiệm thu | Trạng thái |
+|---|---|---|---|---|---|
+| A1-1 | P0 | Áp dụng quyết định J-1 đến J-4 vào hợp đồng (ví dụ thêm tham số ngưỡng), giữ tương thích ngược | J-1..J-4 | Test cũ đạt, có test mới cho tham số mới, tài liệu cập nhật | BLOCKED (chờ AI 2) |
+| A1-2 | P1 | Cho phép ngày trả tiền nằm trong 7 ngày dự báo (phục vụ A2-6) | A1-1 | Khoản chi vẫn trừ đúng một lần. Test hai kịch bản dùng cùng các đường mô phỏng | BLOCKED (chờ AI 2) |
+| A1-3 | P1 | Đo hiệu chỉnh rủi ro trên tài khoản rủi ro cao. Cân nhắc refit trên train + validation, và train với origin mọi thứ trong tuần | — | Có số liệu đánh giá trước khi đổi model mặc định | BLOCKED (chờ AI 2) |
+| A1-4 | P1 | Xuất các tệp JSON mẫu cho AI 2 và SE phát triển khi chưa có dữ liệu | — | 3 tệp mẫu ứng với 3 trạng thái, tạo từ chính hàm `assess_payment_risk` | BLOCKED (chờ AI 2) |
+
+## 7. Thứ tự đề xuất trong 3 ngày
+
+| Ngày | AI 1 | AI 2 | Software Engineer |
+|---|---|---|---|
+| 1 | A1-4, hỗ trợ setup | A2-1, chốt J-1..J-5 | SE-3, khung SE-1 |
+| 2 | A1-1, A1-2 | A2-2, A2-3 | SE-1 hoàn chỉnh, SE-2 |
+| 3 | A1-3 nếu còn thời gian, sửa lỗi tích hợp | A2-4, A2-5 | SE-4, SE-5, chạy thử demo J-5 |
+
+**Điều kiện demo:** SE-1, SE-2, A2-2 và A2-3 chạy được trên kịch bản J-5, bằng model và dữ liệu tạo từ các lệnh ở mục 1.
