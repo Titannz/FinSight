@@ -1,0 +1,29 @@
+# Quy tắc quyết định AI 2
+
+Các ngưỡng dưới đây đều là **PLACEHOLDER**, chờ team phê duyệt; chúng không phải kết luận về mức rủi ro chấp nhận được. Xác suất là tỷ lệ kịch bản mô phỏng có ít nhất một số dư cuối ngày âm trong 7 ngày, không phải xác suất ngân hàng từ chối giao dịch.
+
+| Status / điều kiện | Action | Thông điệp và dữ liệu hiển thị |
+|---|---|---|
+| `balance_unavailable` | `need_balance` | Yêu cầu nhập số dư cuối ngày đánh giá đã xác nhận; không có figures. |
+| `insufficient_history` | `null` | Không khuyến nghị; hiển thị số ngày tối thiểu từ `forecast.required_history_days`. |
+| `ok`, âm ngay sau quyết định | `avoid` | Áp dụng ghi đè bất kể các ngưỡng. |
+| `ok`, mức tăng > `cautionIncreasePp` (PLACEHOLDER 10 điểm phần trăm) | `avoid` | Áp dụng kể cả khi rủi ro tuyệt đối thấp. |
+| `ok`, mức tăng > `safeIncreasePp` (PLACEHOLDER 2 điểm phần trăm), hoặc xác suất có thanh toán × 100 > `maxAbsoluteRiskPct` (PLACEHOLDER 10%) | `caution` | Chỉ áp dụng nếu không có quy tắc `avoid` ở trên. Rủi ro tuyệt đối cao không tự chuyển thành `avoid`. |
+| `ok`, các điều kiện còn lại | `proceed` | Các phép so sánh đều dùng `>`: bằng `safeIncreasePp` hoặc `maxAbsoluteRiskPct` không kích hoạt riêng điều kiện tương ứng; bằng `cautionIncreasePp` không kích hoạt `avoid` nhưng vẫn có thể kích hoạt `caution`. |
+
+Với `ok`, thông điệp nêu xác suất trước và sau thanh toán, mức tăng theo điểm phần trăm (hoặc mức không đổi), phân vị thứ năm của số dư cuối ngày thấp nhất trong kịch bản thanh toán, và cảnh báo nếu số dư âm ngay sau thanh toán. Các con số lấy từ engine; định dạng chỉ chuyển xác suất sang phần trăm và làm tròn theo độ chính xác hiển thị. `reasons` của engine được trả riêng. Với mỗi cờ sau có giá trị `false`, thông điệp bổ sung giới hạn tương ứng:
+
+| Cờ | Giới hạn hiển thị |
+|---|---|
+| `horizon_validated` | Kỳ dự báo này chưa được kiểm chứng. |
+| `as_of_weekday_evaluated` | Thứ trong tuần của ngày đánh giá chưa được kiểm chứng chính thức. |
+| `forecast_out_of_sample` | Ngày đánh giá nằm trong giai đoạn huấn luyện mô hình. |
+| `risk_residuals_precede_as_of` | Kho sai số mô phỏng có dữ liệu sau ngày đánh giá. |
+
+Các ngưỡng phải hữu hạn; `0 ≤ safeIncreasePp ≤ cautionIncreasePp ≤ 100` và `0 ≤ maxAbsoluteRiskPct ≤ 100`. Với `ok`, kiểm tra chính sách được thực hiện trước các quy tắc `avoid` và giá trị sai gây `RangeError`; các status còn lại không kiểm tra chính sách. Các quyết định chung J-1 đến J-4 và hợp đồng `0.2-proposed` vẫn chờ team thống nhất.
+
+## Câu hỏi mở cho team
+
+- Ba ngưỡng `safeIncreasePp` 2 điểm phần trăm, `cautionIncreasePp` 10 điểm phần trăm và `maxAbsoluteRiskPct` 10% đều là PLACEHOLDER, chờ team phê duyệt.
+- Rủi ro tuyệt đối cao chỉ tự dẫn đến `caution`, không tự dẫn đến `avoid`. Ví dụ, rủi ro nền 60% và tăng 1 điểm phần trăm vẫn là `caution` nếu số dư không âm ngay sau thanh toán. Team có muốn thêm ngưỡng `avoid` cho rủi ro tuyệt đối không?
+- J-1 đến J-4 và hợp đồng `0.2-proposed` vẫn cần AI 1 và Software Engineer xác nhận cùng AI 2.

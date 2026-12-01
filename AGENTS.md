@@ -33,3 +33,8 @@
 ## Commit và pull request
 
 - Viết tiêu đề commit ngắn, bắt đầu bằng động từ. Trong PR, tóm tắt thay đổi, liên kết issue nếu có và ghi kết quả kiểm tra. Đính kèm biểu đồ hoặc số liệu so sánh nếu giúp đánh giá thay đổi mô hình.
+
+## agents/ (TypeScript)
+
+- From the repository root, run `npm ci`, `npm test`, and `npm run typecheck`.
+- The Python rules above apply only to `predictive_ai/`.

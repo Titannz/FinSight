@@ -55,8 +55,8 @@ Khi J-1 đến J-4 được chốt, AI 1 nâng hợp đồng lên `0.2` (bỏ h�
 
 | ID | Ưu tiên | Việc | Phụ thuộc | Tiêu chí nghiệm thu | Trạng thái |
 |---|---|---|---|---|---|
-| A2-1 | P0 | Duyệt hợp đồng `0.2-proposed` (mục 8 của `ai1-handoff.md`), trả lời J-1 đến J-4 | — | Có danh sách thay đổi hoặc chữ ký đồng ý trong PR/issue | TODO |
-| A2-2 | P0 | Chính sách quyết định: từ `status`, `prob_any_eod_negative_7d`, `prob_any_eod_negative_7d_increase_pp` và `negative_immediately_after_decision`, suy ra khuyến nghị (ví dụ: an toàn / cân nhắc / nên hoãn) | A2-1 | Bảng quy tắc rõ ràng. Test bằng JSON mẫu cho cả 3 trạng thái `ok`, `insufficient_history`, `balance_unavailable`. Không đưa ra khuyến nghị khi thiếu dữ liệu | TODO |
+| A2-1 | P0 | Duyệt hợp đồng `0.2-proposed` (mục 8 của `ai1-handoff.md`), trả lời J-1 đến J-4 | — | Có danh sách thay đổi hoặc chữ ký đồng ý trong PR/issue | IN_PROGRESS |
+| A2-2 | P0 | Chính sách quyết định: từ `status`, `prob_any_eod_negative_7d`, `prob_any_eod_negative_7d_increase_pp` và `negative_immediately_after_decision`, suy ra khuyến nghị (ví dụ: an toàn / cân nhắc / nên hoãn) | A2-1 | Bảng quy tắc rõ ràng. Test bằng JSON mẫu cho cả 3 trạng thái `ok`, `insufficient_history`, `balance_unavailable`. Không đưa ra khuyến nghị khi thiếu dữ liệu | IN_PROGRESS |
 | A2-3 | P0 | Phương án thay thế bằng counterfactual: tìm số tiền lớn nhất mà rủi ro vẫn dưới ngưỡng, bằng cách gọi lại `assess_payment_risk` với các số tiền khác nhau | A2-2 | Tìm nhị phân theo số tiền; engine đảm bảo rủi ro không giảm khi số tiền tăng nếu giữ cùng seed. Mỗi đề xuất kèm đúng số liệu engine trả về | TODO |
 | A2-4 | P1 | Multi-agent: agent dự báo/rủi ro (gọi AI 1), agent mục tiêu (ngân sách, tiết kiệm), agent giải thích; phân tích xung đột giữa các mục tiêu | A2-2 | Luồng chạy được cho kịch bản demo J-5, có log quyết định của từng agent | TODO |
 | A2-5 | P1 | Giải thích cho người dùng | A2-2 | Mọi con số trong lời giải thích lấy nguyên từ kết quả. Nêu rõ giới hạn khi `evaluation_flags` có giá trị `false` | TODO |
