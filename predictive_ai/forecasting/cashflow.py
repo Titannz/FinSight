@@ -210,7 +210,7 @@ def forecast_balance_projection(
     result["balance_at_purchase_after"] = _money(opening - amount)
     result["end_balance_before_purchase"] = _money(before[-1])
     result["end_balance_after_purchase"] = _money(after[-1])
-    result["min_balance_after_purchase"] = _money(min(after.min(), opening - amount))
+    result["min_balance_after_purchase"] = _money(min(after[k:].min(), opening - amount))
     return result
 
 
@@ -259,6 +259,8 @@ class RiskContext:
         """Daily panel rows of one account (cached)."""
         if account_id not in self._by_account:
             rows = self.panel[self.panel["account_id"] == account_id]
+            if rows.empty:
+                return rows
             self._by_account[account_id] = rows.reset_index(drop=True)
         return self._by_account[account_id]
 
@@ -384,7 +386,12 @@ def assess_payment_risk(
     limitations are reported through `status` and `reasons`. Contract: docs/ai1-handoff.md.
     """
     ctx = context or default_risk_context()
-    method = method or ctx.serving["default_method"]
+    use_selected_method = method is None
+    method = ctx.serving["default_method"] if use_selected_method else method
+    n_sims = ctx.n_simulations if n_simulations is None else n_simulations
+    if not isinstance(n_sims, (int, np.integer)) or n_sims < 1:
+        raise ValueError("n_simulations must be a positive integer")
+    n_sims = int(n_sims)
     if method not in FORECAST_METHODS:
         raise ValueError(f"Unknown method {method!r}; expected one of {FORECAST_METHODS}")
     if method == METHOD_XGBOOST and ctx.model is None:
@@ -402,6 +409,13 @@ def assess_payment_risk(
         raise ValueError(f"as_of_date is after the last observed day {last_day.date()}")
     days = pd.date_range(as_of + pd.Timedelta(days=1), periods=VALIDATED_HORIZON_DAYS)
     serving = ctx.serving
+    # Older artifacts selected the winner and stopping round on the residual-pool weeks.
+    selection_end = pd.Timestamp(serving.get("selection_target_end", serving["residual_pool_end"]))
+    model_ready = as_of >= max(selection_end, pd.Timestamp(serving["train_target_end"]))
+    forecast_ready = model_ready if method == METHOD_XGBOOST else (
+        not use_selected_method or as_of >= selection_end
+    )
+    pool_ready = as_of >= pd.Timestamp(serving["residual_pool_end"])
     result: dict[str, Any] = {
         "contract_version": RISK_CONTRACT_VERSION,
         "status": STATUS_OK,
@@ -419,11 +433,17 @@ def assess_payment_risk(
         "evaluation_flags": {
             "horizon_validated": True,
             "as_of_weekday_evaluated": bool(as_of.day_of_week == 6),
-            "forecast_out_of_sample": method != METHOD_XGBOOST
-            or as_of >= pd.Timestamp(serving["train_target_end"]),
-            "risk_residuals_precede_as_of": as_of >= pd.Timestamp(serving["residual_pool_end"]),
+            "forecast_out_of_sample": forecast_ready,
+            "risk_residuals_precede_as_of": pool_ready,
         },
     }
+    if not forecast_ready:
+        result["status"] = "artifact_unavailable"
+        result["reasons"].append({
+            "code": "forecast_not_available_as_of",
+            "message": "Training or method selection used outcomes after as_of_date.",
+        })
+        return result
     flow, info = _forecast_account(ctx, account_id, as_of, method)
     if flow is None:
         result["status"] = STATUS_INSUFFICIENT_HISTORY
@@ -454,15 +474,21 @@ def assess_payment_risk(
     result["opening_balance"] = {
         "value_usd": _money(opening),
         "source": source,
-        "negative": bool(opening < 0),
+        "negative": bool(_money(opening) < 0),
     }
 
+    if not pool_ready:
+        result["status"] = "artifact_unavailable"
+        result["reasons"].append({
+            "code": "calibration_not_available_as_of",
+            "message": "The residual pool used outcomes after as_of_date.",
+        })
+        return result
     pool = ctx.residual_pool[ctx.residual_pool["method"] == method]
     stratum = int(assign_scale_bins([info["scale"]], serving["scale_bin_edges"][method])[0])
     vectors = pool.loc[pool["scale_bin"] == stratum, RESIDUAL_COLUMNS].to_numpy()
     if len(vectors) == 0:
         stratum, vectors = -1, pool[RESIDUAL_COLUMNS].to_numpy()
-    n_sims = int(n_simulations or ctx.n_simulations)
     sim_seed = int(ctx.seed if seed is None else seed)
     sim = simulate_cashflow_paths(
         np.asarray(daily), 1.0, _money(opening), amount, n_sims, sim_seed, vectors, ctx.quantiles

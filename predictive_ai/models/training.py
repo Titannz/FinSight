@@ -87,11 +87,12 @@ def train_xgboost_model(
     if fallback:
         params["device"] = "cpu"
     x_train, y_train = _matrix(train_df, feature_cols, target_col)
-    dtrain = xgb.QuantileDMatrix(x_train, y_train, feature_names=feature_cols)
+    matrix_params = {"feature_names": feature_cols, "max_bin": params.get("max_bin", 256)}
+    dtrain = xgb.QuantileDMatrix(x_train, y_train, **matrix_params)
     evals = []
     if eval_df is not None:
         x_eval, y_eval = _matrix(eval_df, feature_cols, target_col)
-        evals = [(xgb.QuantileDMatrix(x_eval, y_eval, ref=dtrain, feature_names=feature_cols),
+        evals = [(xgb.QuantileDMatrix(x_eval, y_eval, ref=dtrain, **matrix_params),
                   "eval")]
     if early_stopping_rounds is not None and not evals:
         raise ValueError("early stopping needs eval_df")

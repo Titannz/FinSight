@@ -194,3 +194,12 @@ def test_balance_projection_rejects_invalid_requests() -> None:
         data, "A", as_of, 100.0, 10.0, ORIGIN + pd.Timedelta(days=10), horizon_days=14
     )
     assert out["horizon_validated"] is False and len(out["daily"]) == 14
+
+
+def test_post_purchase_minimum_excludes_earlier_overdraft() -> None:
+    out = forecast_balance_projection(
+        _projection_history(), "A", ORIGIN - pd.Timedelta(days=1),
+        1.0, 1.0, ORIGIN + pd.Timedelta(days=2),
+    )
+    assert out["daily"][0]["projected_balance_after_purchase"] == -1.5
+    assert out["min_balance_after_purchase"] == 7.5

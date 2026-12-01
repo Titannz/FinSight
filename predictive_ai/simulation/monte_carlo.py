@@ -39,6 +39,9 @@ def _scenario(
     point_eod: np.ndarray,
     quantiles: tuple[float, ...],
 ) -> dict[str, Any]:
+    eod = np.round(eod, 2)
+    point_eod = np.round(point_eod, 2)
+    balance_after_decision = round(balance_after_decision, 2)
     minimum = eod.min(axis=1)
     return {
         "balance_after_decision": float(balance_after_decision),
@@ -87,6 +90,8 @@ def simulate_cashflow_paths(
     if any(not 0 <= q <= 1 for q in quantiles):
         raise ValueError("quantiles must lie in [0, 1]")
 
+    balance = round(balance, 2)
+    payment = round(payment, 2)
     rng = np.random.default_rng(seed)
     if residual_vectors is None:
         noise = rng.standard_normal((n_simulations, horizon))

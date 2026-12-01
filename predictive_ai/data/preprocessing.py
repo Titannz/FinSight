@@ -9,33 +9,39 @@ REQUIRED_COLUMNS = ("account_id", "timestamp", "amount", "currency")
 PANEL_COLUMNS = ("account_id", "date", TARGET_COL, "n_transactions")
 
 
-def aggregate_daily_cashflow(transactions: pd.DataFrame) -> pd.DataFrame:
-    """Sum signed `amount` by `account_id` and calendar day (`date`, midnight Timestamp)."""
-    date = pd.to_datetime(transactions["timestamp"].str[:10])
-    daily = (
-        transactions.assign(date=date)
-        .groupby(["account_id", "date"], as_index=False)["amount"]
-        .sum()
-        .rename(columns={"amount": "net_cashflow"})
+def _dated_amounts(transactions: pd.DataFrame) -> pd.DataFrame:
+    dates = pd.to_datetime(transactions["timestamp"], format=TIMESTAMP_FORMAT)
+    if dates.isna().any():
+        raise ValueError("timestamp contains missing values")
+    amounts = pd.to_numeric(transactions["amount"], errors="raise").astype(float)
+    if not np.isfinite(amounts).all():
+        raise ValueError("amount contains non-finite values")
+    if transactions["account_id"].isna().any():
+        raise ValueError("account_id contains missing values")
+    return transactions.assign(date=dates.dt.normalize(), amount=amounts)
+
+
+def _daily_totals(transactions: pd.DataFrame) -> pd.DataFrame:
+    return _dated_amounts(transactions).groupby(["account_id", "date"], as_index=False).agg(
+        net_cashflow=("amount", "sum"), n_transactions=("amount", "size")
     )
-    return daily
+
+
+def aggregate_daily_cashflow(transactions: pd.DataFrame) -> pd.DataFrame:
+    """Sum finite, signed amounts by account and calendar day."""
+    return _daily_totals(transactions).drop(columns="n_transactions")
 
 
 def _check_transactions(df: pd.DataFrame) -> None:
     missing = set(REQUIRED_COLUMNS) - set(df.columns)
     if missing:
         raise ValueError(f"transactions missing columns: {sorted(missing)}")
-    if df["account_id"].isna().any():
-        raise ValueError("account_id contains missing values")
-    if not np.isfinite(df["amount"].to_numpy(dtype=float)).all():
-        raise ValueError("amount contains non-finite values")
     currencies = set(df["currency"].unique())
     if currencies - {DATASET_CURRENCY}:
         raise ValueError(f"Only USD is supported, found: {sorted(currencies)}")
     if "transaction_id" in df.columns and df["transaction_id"].duplicated().any():
         raise ValueError("transaction_id contains duplicates")
-    # Strict parse: raises on any malformed or missing timestamp.
-    pd.to_datetime(df["timestamp"], format=TIMESTAMP_FORMAT)
+
 
 
 def preprocess_transactions(
@@ -49,11 +55,7 @@ def preprocess_transactions(
     Columns: `account_id`, `date`, `daily_net_cashflow`, `n_transactions`.
     """
     _check_transactions(df)
-    daily = aggregate_daily_cashflow(df)
-    counts = df.groupby(["account_id", df["timestamp"].str[:10]]).size()
-    if len(counts) != len(daily):
-        raise RuntimeError("daily aggregation and counts disagree")
-    daily["n_transactions"] = counts.to_numpy()
+    daily = _daily_totals(df)
     end = daily["date"].max() if end_date is None else pd.Timestamp(end_date)
     if end != end.normalize():
         raise ValueError("end_date must be a calendar day")
@@ -113,14 +115,14 @@ def build_daily_balances(
     missing = set(need) - set(transactions.columns)
     if missing:
         raise ValueError(f"transactions missing columns: {sorted(missing)}")
-    df = transactions[need].reset_index(drop=True)
+    df = _dated_amounts(transactions[need]).reset_index(drop=True)
+    df["balance_after_transaction"] = pd.to_numeric(df["balance_after_transaction"])
     if not np.isfinite(df[["amount", "balance_after_transaction"]].to_numpy(float)).all():
         raise ValueError("amount and balance_after_transaction must be finite")
     unknown = set(df["account_id"].unique()) - set(initial_balance.index)
     if unknown:
         raise ValueError(f"{len(unknown)} account(s) have no initial balance")
     df["pos"] = np.arange(len(df))
-    df["date"] = pd.to_datetime(df["timestamp"].str[:10])
     day = df.groupby(["account_id", "date"]).agg(
         flow=("amount", "sum"), last_pos=("pos", "max")
     )

@@ -417,6 +417,7 @@ def test_assess_baseline_method_matches_baseline(ctx: RiskContext) -> None:
 @pytest.mark.parametrize(
     ("kwargs", "match"),
     [
+        ({"n_simulations": 0}, "n_simulations"),
         ({"payment_amount": -5.0}, "payment_amount"),
         ({"payment_amount": float("nan")}, "payment_amount"),
         ({"current_balance": float("nan")}, "current_balance"),
@@ -449,3 +450,46 @@ def test_real_split_windows_do_not_cross() -> None:
     blocks = per.reset_index().groupby("split").agg(start=("origin", "min"), end=("end", "max"))
     assert blocks.loc["train", "end"] < blocks.loc["validation", "start"]
     assert blocks.loc["validation", "end"] < blocks.loc["holdout", "start"]
+
+
+def test_simulation_zero_cents_is_not_a_shortfall() -> None:
+    for payment, probability in [(0, 0.0), (0.01, 1.0)]:
+        sim = simulate_cashflow_paths([-0.10, -0.20], 0, 0.30, payment)
+        scenario = sim["with_payment"]
+        assert scenario["point_eod_balance"][-1] == -payment
+        assert scenario["point_any_eod_negative"] == bool(payment)
+        assert scenario["prob_any_eod_negative"] == probability
+
+
+def test_historical_forecast_checks_selection_and_calibration(ctx, monkeypatch) -> None:
+    monkeypatch.setitem(ctx.serving, "train_target_end", "2026-02-01")
+    day = "2026-02-27"
+    for method in [None, "xgboost"]:
+        out = assess_payment_risk("A", day, 10, 100, context=ctx, method=method)
+        assert out["status"] == "artifact_unavailable"
+        assert out["forecast"] is None and out["scenarios"] is None
+        assert not out["evaluation_flags"]["forecast_out_of_sample"]
+
+    monkeypatch.setitem(ctx.serving, "default_method", METHOD_MEAN_4W)
+    assert assess_payment_risk("A", day, 10, 100, context=ctx)["forecast"] is None
+    explicit = assess_payment_risk("A", day, 10, 100, context=ctx, method=METHOD_MEAN_4W)
+    assert explicit["status"] == "artifact_unavailable"
+    assert "total_7d_net_cashflow_usd" in explicit["forecast"]
+    assert explicit["scenarios"] is None and explicit["simulation"] is None
+    for method in [None, "xgboost"]:
+        ready = assess_payment_risk("A", "2026-02-28", 10, 100, context=ctx, method=method)
+        assert ready["status"] == "ok"
+
+
+def test_unknown_accounts_are_not_cached(ctx) -> None:
+    for i in range(5):
+        account = f"missing-{i}"
+        assert ctx.account_panel(account).empty
+        assert account not in ctx._by_account
+
+
+def test_non_default_max_bin_applies_to_validation(ctx) -> None:
+    data = build_features(ctx.panel, [AS_OF])
+    model = train_xgboost_model(data, FEATS, TARGET_COL, {**CPU, "max_bin": 64},
+                                eval_df=data, num_boost_round=2)
+    assert np.isfinite(model.predict(data)).all()
