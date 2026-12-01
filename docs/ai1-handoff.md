@@ -239,10 +239,10 @@ Kết quả: `ok`, dự báo tổng +695,01 USD (tuần có lương). Xác suấ
 
 ## 9. Lệnh tái lập (env `finguard`, từ thư mục gốc)
 
-**Thiết lập từ một bản clone mới (Linux, Python 3.11).** Trong thời gian review, lấy nhánh AI 1:
+**Thiết lập từ một bản clone mới (Linux, Python 3.11).** Lấy mã nguồn từ repo:
 
 ```bash
-git clone --branch feature/ai1-cashflow-risk https://github.com/Titannz/FinSight.git
+git clone https://github.com/Titannz/FinSight.git
 cd FinSight
 conda create -n finguard python=3.11 -y
 conda activate finguard
@@ -331,3 +331,14 @@ Tất cả nằm trong thư mục đã bị `.gitignore` loại khỏi commit. M
 Lần trước có 51 test đạt. Lượt này thêm 32 test trong `tests/test_payment_risk.py`. Trong `tests/test_scaffold.py`, ba kiểm tra hàm khung đã được triển khai bị bỏ, và smoke test GPU giờ assert `cuda` khi có GPU.
 
 Tài liệu liên quan: `docs/foundation_fixes.md` (toàn vẹn số dư, hợp đồng 0.1), `docs/feature_engineering.md` (feature, split), `docs/project_audit.md`, `docs/architecture.md`.
+
+
+### Kiểm tra từ bản clone sạch ngày 01/12/2026
+
+Đã cài dependency thực sự vào môi trường Python 3.11 trống bằng
+`python -m pip install -r requirements.txt -c requirements-lock.txt`. Bản clone nhận bản sao
+`data/raw/` của AI 1 và `sha256sum -c docs/ai1-raw.sha256` khớp cả tám tệp.
+
+- `python scripts/build_features.py` và `python scripts/train_cashflow_model.py` tạo lại panel, đặc trưng, booster và kho sai số. Phiên này dùng CPU dự phòng. Sau khi nạp lại booster, dự báo khớp trên 93.219 dòng holdout.
+- `python -m pytest -q -ra` đạt 94 test, bỏ qua một test cần CUDA. `ruff check .` và `python -m pip check` đều đạt. `python scripts/verify_env.py` báo thiết bị train là CPU.
+- `python scripts/demo_payment_risk.py` in JSON hợp lệ cho ba trường hợp mẫu. Gọi riêng ngày 11/10/2026 trả `artifact_unavailable` vì việc chọn mô hình sử dụng dữ liệu đến hết 01/11/2026.
