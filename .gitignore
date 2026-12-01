@@ -9,6 +9,7 @@ build/
 dist/
 
 # Environments
+node_modules/
 .venv/
 venv/
 env/

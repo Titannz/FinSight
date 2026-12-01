@@ -1,0 +1,38 @@
+{
+  "contract_version": "0.2-proposed",
+  "status": "ok",
+  "reasons": [],
+  "account_id": "A00000181",
+  "as_of_date": "2026-11-29",
+  "currency": "USD",
+  "payment": {
+    "amount_usd": 500,
+    "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+  },
+  "opening_balance": {
+    "value_usd": 1284.81,
+    "source": "dataset_reconciled_eod",
+    "negative": false
+  },
+  "scenarios": {
+    "no_payment": {
+      "prob_any_eod_negative_7d": 0,
+      "balance_after_decision_usd": 1284.81,
+      "negative_immediately_after_decision": false,
+      "min_eod_balance_7d_p05_usd": 493.59
+    },
+    "with_payment": {
+      "prob_any_eod_negative_7d": 0.063,
+      "balance_after_decision_usd": 784.81,
+      "negative_immediately_after_decision": false,
+      "min_eod_balance_7d_p05_usd": -6.41
+    }
+  },
+  "risk_change": { "prob_any_eod_negative_7d_increase_pp": 6.3 },
+  "evaluation_flags": {
+    "horizon_validated": true,
+    "as_of_weekday_evaluated": true,
+    "forecast_out_of_sample": true,
+    "risk_residuals_precede_as_of": true
+  }
+}
