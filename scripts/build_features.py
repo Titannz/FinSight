@@ -23,7 +23,11 @@ from predictive_ai.data.preprocessing import (  # noqa: E402
     build_daily_balances,
     preprocess_transactions,
 )
-from predictive_ai.features.engineering import FEATURE_COLUMNS, build_features  # noqa: E402
+from predictive_ai.features.engineering import (  # noqa: E402
+    FEATURE_COLUMNS,
+    build_features,
+    default_origins,
+)
 from predictive_ai.forecasting.cashflow import backtest_cashflow_baseline  # noqa: E402
 from predictive_ai.models.baseline import (  # noqa: E402
     METHOD_LAST_WEEK,
@@ -49,6 +53,11 @@ def _iso(value: object) -> object:
     return value
 
 
+def _rounded_stat(value: float, digits: int) -> float | None:
+    """Represent an undefined group statistic as JSON null."""
+    return None if pd.isna(value) else round(float(value), digits)
+
+
 def main() -> None:
     """Run preprocessing and feature engineering, verify, save Parquet and a JSON report."""
     paths = load_yaml_config("configs/project.yaml")["paths"]
@@ -66,16 +75,17 @@ def main() -> None:
     timings["preprocess_s"] = time.perf_counter() - tic
 
     tic = time.perf_counter()
-    feats = build_features(
-        panel,
-        horizon_days=fcfg["horizon_days"],
-        min_history_days=fcfg["min_history_days"],
-        origin_step_days=fcfg["origin_step_days"],
-    )
     plan = make_split_plan(
         panel["date"].max(), fcfg["horizon_days"],
         scfg["n_validation_windows"], scfg["n_holdout_windows"],
     )
+    feature_args = {
+        "horizon_days": fcfg["horizon_days"],
+        "min_history_days": fcfg["min_history_days"],
+    }
+    origins = default_origins(panel, **feature_args, step_days=fcfg["origin_step_days"])
+    eval_origins = plan["validation_origins"] + plan["holdout_origins"]
+    feats = build_features(panel, origins.union(eval_origins), **feature_args)
     feats["split"] = assign_split(feats, plan)
     timings["features_s"] = time.perf_counter() - tic
 
@@ -103,9 +113,10 @@ def main() -> None:
     # ---- verification on the full dataset
     tic = time.perf_counter()
     r: dict = {"config": {"features": fcfg, "split": scfg}}
+    tx["amount"] = pd.to_numeric(tx["amount"])
     raw_sum = tx.groupby("account_id")["amount"].sum()
     panel_sum = panel.groupby("account_id")[TARGET_COL].sum().reindex(raw_sum.index)
-    first_tx = pd.to_datetime(tx["timestamp"].str[:10]).groupby(tx["account_id"]).min()
+    first_tx = pd.to_datetime(tx["timestamp"]).dt.normalize().groupby(tx["account_id"]).min()
     span = panel.groupby("account_id")["date"].agg(["min", "max"])
     fees = tx["transaction_type"] == "fee"
     r["panel"] = {
@@ -164,40 +175,50 @@ def main() -> None:
     rec = balances["balance_reconciled"]
     last_day = balances[balances["date"] == balances["date"].max()]
     acc_ever = balances.groupby("account_id")["balance_reconciled"].all()
+    negative = balances["recorded_eod_balance"].round(2) < 0
     r["balances"] = {
         "rows": len(balances),
         "rows_match_panel_keys": bool(
             balances[["account_id", "date"]].equals(panel[["account_id", "date"]])
         ),
         "reconciled_rows": int(rec.sum()),
+        "unreconciled_rows": int((~rec).sum()),
         "reconciled_share": round(float(rec.mean()), 4),
-        "max_gap_reconciled_usd": round(float(gap[rec].max()), 4),
-        "min_gap_unreconciled_usd": round(float(gap[~rec].min()), 4),
-        "gap_unreconciled_p50_usd": round(float(gap[~rec].median()), 2),
+        "max_gap_reconciled_usd": _rounded_stat(gap[rec].max(), 4),
+        "min_gap_unreconciled_usd": _rounded_stat(gap[~rec].min(), 4),
+        "gap_unreconciled_p50_usd": _rounded_stat(gap[~rec].median(), 2),
         "accounts_reconciled_every_day": int(acc_ever.sum()),
         "accounts_reconciled_on_last_day": int(last_day["balance_reconciled"].sum()),
         "accounts_on_last_day": len(last_day),
-        "negative_eod_share_reconciled": round(
-            float((balances.loc[rec, "recorded_eod_balance"] < 0).mean()), 4
-        ),
-        "negative_eod_share_unreconciled": round(
-            float((balances.loc[~rec, "recorded_eod_balance"] < 0).mean()), 4
-        ),
+        "negative_eod_share_reconciled": _rounded_stat(negative[rec].mean(), 4),
+        "negative_eod_share_unreconciled": _rounded_stat(negative[~rec].mean(), 4),
         "file_bytes": balances_path.stat().st_size,
     }
     # Leakage check on real data: recompute the first holdout origin from truncated history.
     probe = plan["holdout_origins"][0]
-    trunc = build_features(panel[panel["date"] < probe], [probe])
+    trunc = build_features(panel[panel["date"] < probe], [probe], **feature_args)
     full = feats[feats["origin"] == probe].reset_index(drop=True)
     leak_ok = trunc[FEATURE_COLUMNS].reset_index(drop=True).equals(full[FEATURE_COLUMNS])
 
     # Parity with the baseline backtest (same windows, cohort, actuals; lag_7 = last week).
-    windows, preds = backtest_cashflow_baseline(aggregate_daily_cashflow(tx))
+    windows, preds = backtest_cashflow_baseline(
+        aggregate_daily_cashflow(tx), n_windows=len(eval_origins),
+        mean_weeks=cfg["cashflow_baseline"]["mean_weeks"], **feature_args,
+    )
     eval_feats = feats[feats["split"].isin(["validation", "holdout"])]
     lw = preds[METHOD_LAST_WEEK].rename(columns={"date": "target_date"})
-    merged = eval_feats.merge(lw, on=["account_id", "target_date"], how="outer", indicator=True)
+    merged = eval_feats.merge(
+        lw, on=["account_id", "target_date"], how="outer", indicator=True, validate="one_to_one"
+    )
     both = merged[merged["_merge"] == "both"]
     counts = eval_feats[eval_feats["horizon"] == 1].groupby("origin").size().tolist()
+    if both.empty:
+        raise SystemExit("no overlap with baseline")
+    # NaNs must fail verification too; pandas max() would silently ignore them.
+    errors = (both[[TARGET_COL, "lag_7"]].to_numpy() - both[["actual", "forecast"]].to_numpy())
+    if not np.isfinite(errors).all():
+        raise SystemExit("non-finite values in baseline comparison")
+    target_error, lag_error = np.abs(errors).max(axis=0)
     r["checks"] = {
         "leakage_truncated_history_identical": bool(leak_ok),
         "leakage_probe_origin": probe.date().isoformat(),
@@ -206,12 +227,8 @@ def main() -> None:
         "baseline_accounts_per_window": windows.groupby("window")["n_accounts"].first().tolist(),
         "feature_accounts_per_window": counts,
         "rows_only_in_one_side": int((merged["_merge"] != "both").sum()),
-        "max_abs_target_minus_baseline_actual": float(
-            (both[TARGET_COL] - both["actual"]).abs().max()
-        ),
-        "max_abs_lag7_minus_last_week_forecast": float(
-            (both["lag_7"] - both["forecast"]).abs().max()
-        ),
+        "max_abs_target_minus_baseline_actual": float(target_error),
+        "max_abs_lag7_minus_last_week_forecast": float(lag_error),
     }
     timings["verify_s"] = time.perf_counter() - tic
     timings["total_s"] = time.perf_counter() - t0
@@ -223,10 +240,11 @@ def main() -> None:
     print(json.dumps({k: v for k, v in r["features"].items() if k != "summary"}, indent=2))
     print(pd.DataFrame(r["features"]["summary"]).T.to_string())
     print(f"Saved {panel_path}, {feats_path}, {out}")
-    if not (leak_ok and r["checks"]["rows_only_in_one_side"] == 0):
+    checks = r["checks"]
+    if not (leak_ok and checks["baseline_window_starts_match"]
+            and counts == checks["baseline_accounts_per_window"]
+            and checks["rows_only_in_one_side"] == 0 and max(target_error, lag_error) <= 1e-8):
         raise SystemExit("verification failed")
-    if np.isnan(r["checks"]["max_abs_lag7_minus_last_week_forecast"]):
-        raise SystemExit("no overlap with baseline")
 
 
 if __name__ == "__main__":

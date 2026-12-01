@@ -107,6 +107,7 @@ def test_panel_totals_match_raw_amounts_including_fees() -> None:
     ("column", "value", "match"),
     [
         ("currency", "EUR", "USD"),
+        ("timestamp", None, "timestamp"),
         ("amount", np.nan, "non-finite"),
         ("timestamp", "2026-01-01 09:00", "does not match|doesn't match|unconverted"),
         ("transaction_id", "t0", "duplicates"),
@@ -351,3 +352,10 @@ def test_rolling_folds_only_train_on_known_targets() -> None:
         assert feats.loc[evaluate, "horizon"].nunique() == 7
         sizes.append(train.sum())
     assert sizes == sorted(sizes)  # expanding window
+
+
+def test_same_day_numeric_strings_are_summed() -> None:
+    tx = _tx([("A", "2026-01-01T09:00:00", 10), ("A", "2026-01-01T12:00:00", 20)])
+    tx["amount"] = tx["amount"].astype(str)
+    assert preprocess_transactions(tx)[TARGET_COL].tolist() == [30.0]
+    assert aggregate_daily_cashflow(tx)["net_cashflow"].tolist() == [30.0]

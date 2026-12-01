@@ -187,6 +187,7 @@ result = assess_payment_risk(
 - `current_balance` nếu truyền thì phải hữu hạn.
 - `as_of_date` là một ngày lịch, không muộn hơn ngày cuối có dữ liệu.
 - `method` thuộc `xgboost`, `mean_4_same_weekday`, `last_week_same_weekday`.
+- Trước khi có đủ nhãn để chọn mô hình, hàm trả `artifact_unavailable` và `forecast = null` cho XGBoost hoặc phương pháp mặc định. Nếu caller chọn đích danh một baseline, hàm vẫn dự báo từ lịch sử. Khi kho sai số chưa sẵn sàng, kết quả không có xác suất rủi ro. Ngày cutoff tính đến hết ngày D, bao gồm chính ngày đó.
 - Yêu cầu sai sẽ ném `ValueError`. Hạn chế về dữ liệu được báo qua `status`.
 
 **Nguồn số dư.**
@@ -216,7 +217,7 @@ result = assess_payment_risk(
 | `eod_balance_p05/p50/p95_usd[7]`, `min_eod_balance_7d_p05/p50/p95_usd` | Phân vị từ mô phỏng |
 | `risk_change.prob_any_eod_negative_7d_increase_pp` | Mức tăng rủi ro, theo điểm phần trăm |
 | `simulation.*` | Số mô phỏng, seed, nguồn sai số, khoảng ngày, decile, số vector trong decile |
-| `evaluation_flags.*` | `horizon_validated`, `as_of_weekday_evaluated`, `forecast_out_of_sample` (D ≥ 04/10/2026 với XGBoost), `risk_residuals_precede_as_of` (D ≥ 01/11/2026) |
+| `evaluation_flags.*` | `horizon_validated`, `as_of_weekday_evaluated`, `forecast_out_of_sample` (D ≥ 01/11/2026 với XGBoost hoặc phương pháp mặc định), `risk_residuals_precede_as_of` (D ≥ 01/11/2026) |
 
 **Đầu ra thực tế của `python scripts/demo_payment_risk.py`** (D = 29/11/2026, khoản chi 500 USD):
 
@@ -291,7 +292,7 @@ Tất cả nằm trong thư mục đã bị `.gitignore` loại khỏi commit. M
 - **Hiệu chỉnh rủi ro chỉ đo trên cohort số dư khớp,** là nhóm an toàn hơn. Độ tin cậy với tài khoản hay thấu chi chưa được kiểm chứng.
 - Kho sai số theo decile còn thô. Decile thấp nhất vẫn có đuôi dày, nên tài khoản ít biến động vẫn có thể nhận P05 xa trung vị (ví dụ `A00000181`).
 - XGBoost chỉ được train và chấm với D là Chủ nhật. Các thứ khác mới có chẩn đoán trên validation.
-- Mô hình được train đến ngày mục tiêu 04/10/2026, chưa refit thêm validation. Với D trước ngày này, `forecast_out_of_sample = false`.
+- Mô hình được train đến ngày mục tiêu 04/10/2026, chưa refit thêm validation. Quá trình chọn mô hình dùng nhãn đến 01/11/2026, nên mô hình này chỉ phục vụ từ cuối ngày đó.
 - Khoản chi giả định phải là khoản mới. Nếu caller đưa vào một khoản định kỳ mà mô hình đã học (ví dụ tiền nhà), khoản đó sẽ bị tính hai lần.
 - Biến cố tính theo ngưỡng 0 USD và độ phân giải ngày. Chưa dùng `overdraft_limit`. Chưa xét các bút toán còn lại trong ngày D sau thời điểm quyết định.
 - Chỉ USD, cấp tài khoản, horizon 7 ngày. Phí được giữ trong `amount`.

@@ -156,7 +156,7 @@ def _window_labels(balances: pd.DataFrame, pairs: pd.DataFrame) -> pd.DataFrame:
     eod = np.column_stack(days)
     if np.isnan(eod).any():
         raise SystemExit("missing end-of-day balances inside evaluation windows")
-    out["actual_any_eod_negative"] = (eod < 0).any(axis=1)
+    out["actual_any_eod_negative"] = (np.round(eod, 2) < 0).any(axis=1)
     return out
 
 
@@ -188,9 +188,10 @@ def _risk_eval(
             if p == 0:
                 point_neg[i] = sim["no_payment"]["point_any_eod_negative"]
     y = trusted["actual_any_eod_negative"].to_numpy(dtype=float)
-    ledger = (trusted["start_balance"].to_numpy()[:, None] + np.cumsum(actual, axis=1)) < 0
+    ledger_eod = trusted["start_balance"].to_numpy()[:, None] + np.cumsum(actual, axis=1)
+    ledger = np.round(ledger_eod, 2) < 0
     p0 = probs[0]
-    start_neg = trusted["start_balance"].to_numpy() < 0
+    start_neg = trusted["start_balance"].round(2).to_numpy() < 0
 
     def block(mask: np.ndarray) -> dict:
         if not mask.any():
@@ -358,6 +359,7 @@ def main() -> None:
         "default_method": default_method,
         "selection_rule": "lowest validation MAE of 7-day totals per account-week",
         "train_target_end": _iso(train["target_date"].max()),
+        "selection_target_end": _iso(val["target_date"].max()),
         "validation_origins": sorted(_iso(o) for o in val["origin"].unique()),
         "holdout_origins": sorted(_iso(o) for o in hold["origin"].unique()),
         "holdout_independent": bool(cfg["split"]["holdout_independent"]),

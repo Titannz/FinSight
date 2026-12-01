@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib
+import json
 import sys
 from pathlib import Path
 
@@ -35,7 +36,7 @@ def check_dependencies() -> dict[str, str]:
     return versions
 
 
-def run_xgboost_gpu_smoke_test() -> list[float]:
+def run_xgboost_gpu_smoke_test() -> tuple[str, list[float]]:
     """Train a minimal XGBoost model on CUDA and verify CPU inference."""
     rng = np.random.default_rng(42)
     features = rng.normal(size=(128, 6)).astype(np.float32)
@@ -50,9 +51,11 @@ def run_xgboost_gpu_smoke_test() -> list[float]:
     )
     model.fit(features, target)
 
+    config = json.loads(model.get_booster().save_config())
+    device = config["learner"]["generic_param"]["device"]
     model.set_params(device="cpu")
     preds = model.predict(features[:4])
-    return [float(round(val, 5)) for val in preds]
+    return device, [float(round(val, 5)) for val in preds]
 
 
 def main() -> int:
@@ -72,8 +75,9 @@ def main() -> int:
         return 1
     print(f"Primary dataset present: {raw_tx_path} ({raw_tx_path.stat().st_size:,} bytes)")
 
-    preds = run_xgboost_gpu_smoke_test()
-    print(f"XGBoost GPU train + CPU inference smoke test OK. Sample preds: {preds}")
+    device, preds = run_xgboost_gpu_smoke_test()
+    trained_on = "cpu (CUDA fallback)" if device == "cpu" else device
+    print(f"XGBoost training device: {trained_on}. CPU inference OK. Sample preds: {preds}")
     return 0
 
 
