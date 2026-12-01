@@ -1,0 +1,17 @@
+project:
+  name: fin-guard-ai
+  seed: 42
+
+paths:
+  raw_dir: data/raw
+  primary_transactions: data/raw/transactions.parquet
+  processed_dir: data/processed
+  features_dir: data/features
+  daily_cashflow: data/processed/daily_cashflow.parquet
+  cashflow_features: data/features/cashflow_features.parquet
+  daily_balances: data/processed/daily_balances.parquet
+  artifacts_dir: artifacts
+  models_dir: artifacts/models
+  cashflow_model_dir: artifacts/models/cashflow_forecaster
+  metrics_dir: artifacts/metrics
+  plots_dir: artifacts/plots
