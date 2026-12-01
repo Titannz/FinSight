@@ -1,7 +1,5 @@
 # FinSight AI — Multi-Agent Financial Decision Guardian
 
-> **Trạng thái GitHub (30/11/2026):** nhánh `main` hiện chỉ có tệp README. Code của AI 1 đã chạy được trên máy của AI 1 nhưng **chưa được push**. Bản clone mới chưa chạy được các lệnh bên dưới cho tới khi phần code đó lên `main` (xem [Tiến độ](#tiến-độ-và-kết-quả)).
-
 ## FinSight làm gì?
 
 > *"Nếu tôi chi 500 USD hôm nay, trong 7 ngày tới tài khoản có nguy cơ thiếu tiền không?"*
@@ -49,7 +47,7 @@ Các đầu ra của AI 2 và Software Engineer ở trên là đề xuất để
 
 ## Chạy thử từ một bản clone mới
 
-Các bước dưới đây đã chạy được trên working tree của AI 1 ngày 30/11/2026. Chúng chỉ dùng được từ bản clone khi code AI 1 đã lên `main`. Mọi lệnh chạy **từ thư mục gốc của repo**.
+Chạy các lệnh từ thư mục gốc của repo. Lần kiểm tra ngày 01/12/2026 dùng Python 3.11 trên Linux, cài dependency vào môi trường mới và tạo lại model trên CPU.
 
 **1. Môi trường** (Conda, Python 3.11; tên env `finguard` được dùng trong toàn bộ tài liệu):
 
@@ -58,10 +56,8 @@ git clone https://github.com/Titannz/FinSight.git
 cd FinSight
 conda create -n finguard python=3.11 -y
 conda activate finguard
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -c requirements-lock.txt
 ```
-
-Dùng `requirements.txt`. Tệp `requirements-lock.txt` còn trỏ tới một đường dẫn build cục bộ ở dòng 74 nên chưa cài được.
 
 **2. Dữ liệu** (không nằm trong Git, đã bị `.gitignore` loại). Đặt 8 tệp sau vào `data/raw/` và không sửa chúng:
 
@@ -72,7 +68,7 @@ data/raw/customers.csv  data/raw/loans.csv  data/raw/merchants.csv  data/raw/sub
 data/raw/generation_report.json data/raw/source_commit.txt
 ```
 
-**Chưa có hướng dẫn lấy dữ liệu.** Hiện tại cần xin AI 1 bản sao `data/raw/`.
+Xin AI 1 bản sao `data/raw/` qua kênh nội bộ. Sau khi chép dữ liệu vào bản clone, chạy `sha256sum -c docs/ai1-raw.sha256` và kiểm tra cả tám tệp đều báo `OK`. [Hướng dẫn bàn giao dữ liệu](docs/ai1-handoff.md)
 
 - Dữ liệu được sinh bằng [mbazouz/synthetic-bank-dataset](https://github.com/mbazouz/synthetic-bank-dataset). Repo đó có commit `7418fa18…` như trong `source_commit.txt`, theo giấy phép PolyForm Noncommercial 1.0.0.
 - `generation_report.json` ghi seed 42, `country: us`, 2.000 khách hàng.
@@ -90,7 +86,7 @@ ruff check .
 ```
 
 - `data/processed/`, `data/features/` và `artifacts/` không có trong Git. Mỗi máy tự tạo chúng bằng hai lệnh `build_features.py` và `train_cashflow_model.py`.
-- Train dùng GPU NVIDIA nếu có. Nếu không có, code tự chuyển sang CPU, nhưng đường này chưa được thử trên máy không có GPU. Demo và suy luận chỉ cần CPU.
+- Train dùng GPU NVIDIA nếu có. Nếu không có, code tự chuyển sang CPU, đã xác minh cả quy trình trên CPU. Demo và suy luận chỉ cần CPU.
 
 **4. Gọi với tham số riêng:**
 
@@ -106,23 +102,21 @@ result = assess_payment_risk("A00000181", "2026-11-29", 500.0, current_balance=N
 print(result["status"], result["risk_change"])
 ```
 
-- Hàm trả một trong ba `status`: `ok`, `insufficient_history` (dưới 28 ngày lịch sử) hoặc `balance_unavailable`.
+- Các kết quả gồm `ok`, `insufficient_history` (dưới 28 ngày lịch sử), `balance_unavailable` và `artifact_unavailable`. Trạng thái cuối cho biết mô hình hoặc kho sai số cần dùng dữ liệu sau ngày được hỏi. Khi đó, chỉ những phần có đủ dữ liệu tại ngày đó mới được trả.
 - `balance_unavailable` xảy ra khi số dư trong dataset không khớp và caller không truyền `current_balance`. Khi đó hàm vẫn trả dự báo dòng tiền.
 - Yêu cầu sai sẽ ném `ValueError`: số tiền âm, ngày sau 29/11/2026, phương pháp không tồn tại.
 
 ## Tiến độ và kết quả
 
-| Hạng mục | Trạng thái | Trên GitHub `main` | Bằng chứng (trên máy AI 1) |
-|---|---|---|---|
-| README tiếng Việt | Xong | Có, sau khi nhánh `docs/readme-vi` được merge | Tệp này |
-| Pipeline dữ liệu: dòng tiền ngày, 12 feature, số dư cuối ngày | Chạy được | Chưa: một phần đã stage, phần mới hơn chưa stage, chưa commit | `artifacts/metrics/feature_pipeline_report.json` |
-| Baseline: tuần trước cùng thứ, trung bình 4 tuần cùng thứ | Chạy được | Chưa | `artifacts/metrics/cashflow_baseline_summary.csv` |
-| XGBoost: train trên `cuda:0`, nạp lại trên CPU khớp tuyệt đối | Chạy được | Chưa | `artifacts/metrics/cashflow_model_report.json` |
-| Monte Carlo và `assess_payment_risk` | Chạy được, hợp đồng chưa duyệt | Chưa | `artifacts/metrics/payment_risk_reliability.csv`, `scripts/demo_payment_risk.py` |
-| Kiểm thử | 83 passed, 0 skipped; Ruff đạt (30/11/2026) | Chưa | `docs/ai1-handoff.md` mục 13 |
-| Lớp AI 2, API, giao diện | Chưa bắt đầu trong repo | Không | — |
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| Dữ liệu và đặc trưng | Dòng tiền ngày, 12 đặc trưng và bảng số dư cuối ngày | `artifacts/metrics/feature_pipeline_report.json` |
+| Dự báo | Hai baseline theo thứ trong tuần và XGBoost | `artifacts/metrics/cashflow_model_report.json` |
+| Rủi ro thanh toán | Monte Carlo và hàm `assess_payment_risk`, hợp đồng đang chờ team duyệt | `scripts/demo_payment_risk.py` |
+| Kiểm thử từ clone sạch | 94 test đạt, một test CUDA được bỏ qua trên CPU. Ruff và kiểm tra dependency đạt | [Bàn giao AI 1](docs/ai1-handoff.md) |
+| Lớp AI 2, API, giao diện | Chưa triển khai trong repo | |
 
-Các tệp trong `artifacts/` là đầu ra sinh ra (đã bị `.gitignore` loại). Sau khi có code, tạo lại chúng bằng các lệnh ở bước 3.
+Tạo lại model và báo cáo đánh giá bằng các lệnh ở bước 3. Số liệu trong bảng dưới đây lấy từ lần huấn luyện trên CUDA ngày 30/11/2026.
 
 **Kết quả dự báo** (từ `cashflow_model_report.json`). Chỉ số là MAE của tổng dòng tiền ròng 7 ngày, đơn vị **USD**: cộng 7 dự báo và 7 giá trị thực của mỗi cặp tài khoản–tuần, rồi lấy sai số tuyệt đối. Mọi phương pháp được chấm trên cùng các cặp.
 
@@ -140,20 +134,15 @@ Các tệp trong `artifacts/` là đầu ra sinh ra (đã bị `.gitignore` lo�
 
 ## Đọc tiếp ở đâu?
 
-Các tài liệu dưới đây **chưa có trên GitHub**. Chúng nằm trong working tree của AI 1 và sẽ lên cùng phần code; khi đó cần đổi danh sách này thành link.
+- [Bàn giao AI 1 và hợp đồng gọi hàm](docs/ai1-handoff.md)
+- [Dự thảo phân công và tiêu chí nghiệm thu](docs/team-tasks.md)
+- [Kiến trúc các module](docs/architecture.md)
+- [Đối soát số dư](docs/foundation_fixes.md), [thiết kế đặc trưng](docs/feature_engineering.md) và [audit kỹ thuật](docs/project_audit.md)
+- [Quy tắc làm việc trong repo](AGENTS.md)
 
-- `docs/ai1-handoff.md`: bàn giao AI 1. Gồm quy ước bài toán, luồng dữ liệu, hợp đồng gọi hàm (mục 8), các bảng kết quả và hạn chế.
-- `docs/team-tasks.md`: bản nháp phân công AI 1, AI 2, Software Engineer kèm tiêu chí nghiệm thu. Chưa được team xác nhận.
-- `docs/architecture.md`: cấu trúc module `predictive_ai/`. Tài liệu viết bằng tiếng Anh, còn dùng tên cũ FinGuard AI.
-- `docs/foundation_fixes.md`, `docs/feature_engineering.md`, `docs/project_audit.md`: điều tra số dư, thiết kế feature, audit kỹ thuật.
-- `AGENTS.md`: quy tắc làm việc và các lệnh đã xác minh.
+**Mốc tích hợp kế tiếp**
 
-**Mốc tiếp theo: đưa code AI 1 lên `main` và chốt hợp đồng 0.2.**
-
-1. **AI 1:**
-   - Mở PR đưa `predictive_ai/`, `scripts/`, `tests/`, `configs/`, `docs/` lên, không kèm `data/` hay `artifacts/`.
-   - Nghiệm thu: một bản clone mới cùng `data/raw/` chạy xong bước 3 với 83 test đạt.
-   - Sau đó đổi cột "Trên GitHub `main`" và mục này sang link tương đối.
+1. **AI 1:** phối hợp với AI 2 và backend để chốt hợp đồng `0.2-proposed`.
 2. **AI 2:**
    - Duyệt hợp đồng trong `docs/ai1-handoff.md` mục 8.
    - Chốt ngưỡng thiếu tiền (0 USD hay `−overdraft_limit`) và thời điểm trừ khoản chi.
