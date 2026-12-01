@@ -22,6 +22,14 @@ Với `ok`, thông điệp nêu xác suất trước và sau thanh toán, mức 
 
 Các ngưỡng phải hữu hạn; `0 ≤ safeIncreasePp ≤ cautionIncreasePp ≤ 100` và `0 ≤ maxAbsoluteRiskPct ≤ 100`. Với `ok`, kiểm tra chính sách được thực hiện trước các quy tắc `avoid` và giá trị sai gây `RangeError`; các status còn lại không kiểm tra chính sách. Các quyết định chung J-1 đến J-4 và hợp đồng `0.2-proposed` vẫn chờ team thống nhất.
 
+## A2-3: tìm số tiền lớn nhất còn trong ngưỡng
+
+`findMaxAffordableAmount` gọi `assess` với khoản chi yêu cầu (mặc định 0 USD). Nếu AI 1 trả trạng thái thiếu dữ liệu, hàm trả nguyên phản hồi đó. Nếu `recommend` trả `proceed` và khoản chi nằm trong số dư, hàm trả ngay khoản chi đã kiểm tra. Nếu cần tìm phương án thay thế, hàm chia đôi khoảng từ 0 đến số dư đầu kỳ, theo từng cent.
+
+Mọi lần gọi phải dùng cùng tài khoản, ngày, số dư, mô hình và seed để rủi ro không giảm khi số tiền tăng. Nếu quan sát thấy khoản lớn hơn được chấp nhận trong khi khoản nhỏ hơn đã bị từ chối, hàm dừng với `monotonicity_violation`. Tìm nhị phân chỉ kiểm tra các khoản đã thử. Nếu khoản 0 USD cũng không đạt, hàm trả `baseline_risk_too_high` cùng số liệu của lần đánh giá 0 USD.
+
+Kết quả tìm được gồm số tiền và khuyến nghị tiếng Việt từ đúng phản hồi của engine, kèm số lần gọi. Giới hạn mặc định là 20 lần, tính cả lần đầu. Khi hết lượt, `exhausted: true` cho biết số tiền trả về là khoản lớn nhất **đã thử và đạt**. Nếu hết lượt trước khi có khoản nào đạt, hàm trả `call_budget_exhausted`. Hiện bên gọi cung cấp hàm `assess`; SE-1 sẽ nối hàm này với API của AI 1.
+
 ## Câu hỏi mở cho team
 
 - Ba ngưỡng `safeIncreasePp` 2 điểm phần trăm, `cautionIncreasePp` 10 điểm phần trăm và `maxAbsoluteRiskPct` 10% đều là PLACEHOLDER, chờ team phê duyệt.

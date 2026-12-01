@@ -65,7 +65,7 @@ describe("recommend", () => {
   it.each([-1, 101, NaN, Infinity])("rejects invalid absolute risk threshold %s", (value) => {
     expect(() => recommend(parseAi1Result(ok), {
       safeIncreasePp: 2, cautionIncreasePp: 10, maxAbsoluteRiskPct: value,
-    })).toThrow(RangeError);
+    })).toThrow(new RangeError("Expected 0 ≤ safeIncreasePp ≤ cautionIncreasePp ≤ 100 and 0 ≤ maxAbsoluteRiskPct ≤ 100"));
   });
 
   it("retains and validates the opening balance and payment amount", () => {

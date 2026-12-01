@@ -39,7 +39,7 @@ function decide(increase: number, absoluteRiskPct: number, immediate: boolean, p
       || !Number.isFinite(maxAbsoluteRiskPct) || safeIncreasePp < 0
       || cautionIncreasePp < safeIncreasePp || cautionIncreasePp > 100
       || maxAbsoluteRiskPct < 0 || maxAbsoluteRiskPct > 100) {
-    throw new RangeError("Expected 0 ? safeIncreasePp ? cautionIncreasePp ? 100 and 0 ? maxAbsoluteRiskPct ? 100");
+    throw new RangeError("Expected 0 ≤ safeIncreasePp ≤ cautionIncreasePp ≤ 100 and 0 ≤ maxAbsoluteRiskPct ≤ 100");
   }
   if (immediate || increase > cautionIncreasePp) return "avoid";
   if (increase > safeIncreasePp || absoluteRiskPct > maxAbsoluteRiskPct) return "caution";
