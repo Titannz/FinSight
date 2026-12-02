@@ -121,6 +121,17 @@ def test_mapping(user, account):
     assert assess.call_args.args == (account, "2026-11-29", 100, None)
 
 
+@pytest.mark.parametrize(("message", "amount"), [
+    ("chi tiêu 500 USD có thiếu tiền không", 500),
+    ("thanh toán 1.250,50 USD", 1250.5),
+])
+def test_parsed_payment_reaches_engine(message, amount):
+    assess = Mock(return_value=fixture("insufficient_history"))
+    result = handle_payment_risk("user_01", message, assess=assess, session={})
+    assert result.widget == {"type": "none"}
+    assert assess.call_args.args == ("A00000181", "2026-11-29", amount, None)
+
+
 def test_unknown_and_clarification_do_not_assess():
     assess = Mock()
     assert handle_payment_risk("unknown", "chi 5 USD", assess=assess, session={}).widget == {
