@@ -3,8 +3,9 @@ import { parseAi1Result, recommend } from "../agents/decision";
 import ok from "./fixtures/ok.json";
 import missingBalance from "./fixtures/balance_unavailable.json";
 import shortHistory from "./fixtures/insufficient_history.json";
+import missingForecast from "./fixtures/artifact_unavailable.json";
+import missingCalibration from "./fixtures/artifact_unavailable_partial_forecast.json";
 
-// Section 8 demo projections. Fields not published in the handoff are omitted.
 describe("recommend", () => {
   it("accepts a typed engine response with extra fields directly", () => {
     const parsed = parseAi1Result(missingBalance);
@@ -44,6 +45,13 @@ describe("recommend", () => {
     });
     const changed = { ...shortHistory, forecast: { ...shortHistory.forecast, required_history_days: 35 } };
     expect(recommend(parseAi1Result(changed)).message).toContain("35 ngày");
+  });
+
+  it.each([missingForecast, missingCalibration])("abstains for $reasons.0.code", raw => {
+    expect(recommend(parseAi1Result(raw))).toEqual({
+      status: "artifact_unavailable", action: null, figures: null, reasons: raw.reasons,
+      message: "Chưa thể đánh giá rủi ro đáng tin cậy tại ngày này vì quá trình huấn luyện, chọn phương pháp dự báo hoặc hiệu chỉnh mô hình đã dùng dữ liệu sau ngày đánh giá.",
+    });
   });
 
   it.each([
@@ -102,6 +110,12 @@ describe("recommend", () => {
     const result = recommend(parseAi1Result(raw));
     expect(result.message).toContain("giữ ở mức 0,0% trong cả hai phương án");
     expect(result.message).toContain("Thứ trong tuần của ngày đánh giá chưa được kiểm chứng chính thức.");
+  });
+
+  it("explains that training or method selection used later outcomes when the forecast was not ready", () => {
+    const raw = { ...ok, evaluation_flags: { ...ok.evaluation_flags, forecast_out_of_sample: false } };
+    expect(recommend(parseAi1Result(raw)).message)
+      .toContain("Quá trình huấn luyện hoặc chọn phương pháp dự báo đã dùng dữ liệu sau ngày đánh giá.");
   });
 
   it("rejects a new engine status at both the type and JSON boundaries", () => {

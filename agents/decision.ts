@@ -23,6 +23,7 @@ type RiskFigures = {
 export type Recommendation = { message: string; reasons: Ai1Result["reasons"] } & (
   | { status: "ok"; action: "proceed" | "caution" | "avoid"; figures: RiskFigures }
   | { status: "balance_unavailable"; action: "need_balance"; figures: null }
+  | { status: "artifact_unavailable"; action: null; figures: null }
   | { status: "insufficient_history"; action: null; figures: { forecast: { required_history_days: number } } }
 );
 
@@ -49,7 +50,7 @@ function decide(increase: number, absoluteRiskPct: number, immediate: boolean, p
 const limitations = {
   horizon_validated: "Kỳ dự báo này chưa được kiểm chứng.",
   as_of_weekday_evaluated: "Thứ trong tuần của ngày đánh giá chưa được kiểm chứng chính thức.",
-  forecast_out_of_sample: "Ngày đánh giá nằm trong giai đoạn huấn luyện mô hình.",
+  forecast_out_of_sample: "Quá trình huấn luyện hoặc chọn phương pháp dự báo đã dùng dữ liệu sau ngày đánh giá.",
   risk_residuals_precede_as_of: "Kho sai số mô phỏng có dữ liệu sau ngày đánh giá.",
 } satisfies Record<keyof Ok["evaluation_flags"], string>;
 
@@ -58,6 +59,11 @@ export function recommend(result: Ai1Result, policy: RiskPolicy = defaultPolicy)
   const input = parseAi1Result(result);
   const { status, reasons } = input;
   switch (status) {
+    case "artifact_unavailable":
+      return {
+        status, reasons, action: null, figures: null,
+        message: "Chưa thể đánh giá rủi ro đáng tin cậy tại ngày này vì quá trình huấn luyện, chọn phương pháp dự báo hoặc hiệu chỉnh mô hình đã dùng dữ liệu sau ngày đánh giá.",
+      };
     case "balance_unavailable":
       return {
         status, reasons, action: "need_balance", figures: null,

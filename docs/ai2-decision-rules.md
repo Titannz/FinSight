@@ -6,6 +6,7 @@ Các ngưỡng dưới đây đều là **PLACEHOLDER**, chờ team phê duyệt
 |---|---|---|
 | `balance_unavailable` | `need_balance` | Yêu cầu nhập số dư cuối ngày đánh giá đã xác nhận; không có figures. |
 | `insufficient_history` | `null` | Không khuyến nghị; hiển thị số ngày tối thiểu từ `forecast.required_history_days`. |
+| `artifact_unavailable` | `null` | Chỉ thông báo rằng chưa thể đánh giá rủi ro đáng tin cậy tại ngày này vì quá trình huấn luyện, chọn phương pháp dự báo hoặc hiệu chỉnh mô hình đã dùng dữ liệu sau ngày đánh giá. AI 2 trả `figures = null` và giữ nguyên mã cùng thông điệp của engine trong `reasons`. |
 | `ok`, âm ngay sau quyết định | `avoid` | Áp dụng ghi đè bất kể các ngưỡng. |
 | `ok`, mức tăng > `cautionIncreasePp` (PLACEHOLDER 10 điểm phần trăm) | `avoid` | Áp dụng kể cả khi rủi ro tuyệt đối thấp. |
 | `ok`, mức tăng > `safeIncreasePp` (PLACEHOLDER 2 điểm phần trăm), hoặc xác suất có thanh toán × 100 > `maxAbsoluteRiskPct` (PLACEHOLDER 10%) | `caution` | Chỉ áp dụng nếu không có quy tắc `avoid` ở trên. Rủi ro tuyệt đối cao không tự chuyển thành `avoid`. |
@@ -17,12 +18,16 @@ Với `ok`, thông điệp nêu xác suất trước và sau thanh toán, mức 
 |---|---|
 | `horizon_validated` | Kỳ dự báo này chưa được kiểm chứng. |
 | `as_of_weekday_evaluated` | Thứ trong tuần của ngày đánh giá chưa được kiểm chứng chính thức. |
-| `forecast_out_of_sample` | Ngày đánh giá nằm trong giai đoạn huấn luyện mô hình. |
+| `forecast_out_of_sample` | Quá trình huấn luyện hoặc chọn phương pháp dự báo đã dùng dữ liệu sau ngày đánh giá. |
 | `risk_residuals_precede_as_of` | Kho sai số mô phỏng có dữ liệu sau ngày đánh giá. |
 
 Các ngưỡng phải hữu hạn; `0 ≤ safeIncreasePp ≤ cautionIncreasePp ≤ 100` và `0 ≤ maxAbsoluteRiskPct ≤ 100`. Với `ok`, kiểm tra chính sách được thực hiện trước các quy tắc `avoid` và giá trị sai gây `RangeError`; các status còn lại không kiểm tra chính sách. Các quyết định chung J-1 đến J-4 và hợp đồng `0.2-proposed` vẫn chờ team thống nhất.
 
 ## A2-3: tìm số tiền lớn nhất còn trong ngưỡng
+
+Khi gặp `artifact_unavailable`, hàm dừng ngay và trả nguyên phản hồi AI 1. Với `forecast_not_available_as_of`, `forecast` và các giá trị trong `opening_balance` đều là `null`. Với `calibration_not_available_as_of`, phản hồi giữ dự báo dòng tiền và số dư đầu kỳ. Cả hai trường hợp đều có `scenarios`, `risk_change` và `simulation` bằng `null`.
+
+Hai fixture cho trạng thái này lấy từ phản hồi thực tế trong `tests/test_payment_risk.py::test_historical_forecast_checks_selection_and_calibration`. Đã kiểm tra lớp AI 2 bằng `npm run typecheck` và `npm test -- --pool=threads` (Vitest gặp `spawn EPERM` khi tạo tiến trình con trong sandbox).
 
 `findMaxAffordableAmount` gọi `assess` với khoản chi yêu cầu (mặc định 0 USD). Nếu AI 1 trả trạng thái thiếu dữ liệu, hàm trả nguyên phản hồi đó. Nếu `recommend` trả `proceed` và khoản chi nằm trong số dư, hàm trả ngay khoản chi đã kiểm tra. Nếu cần tìm phương án thay thế, hàm chia đôi khoảng từ 0 đến số dư đầu kỳ, theo từng cent.
 
