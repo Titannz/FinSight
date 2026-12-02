@@ -144,3 +144,66 @@ def test_risk_goal_decimal_boundary():
     answer = result(assess, UserGoals(max_risk_pct=29))
     assert answer.figures["goals"][0]["engine_value"] == 29
     assert answer.figures["goals"][0]["satisfied"]
+
+
+def goal_search_response(account, date, amount, balance):
+    raw = fixture("ok")
+    raw["payment"]["amount_usd"] = amount
+    raw["opening_balance"]["value_usd"] = 1000
+    after = raw["scenarios"]["with_payment"]
+    after["balance_after_decision_usd"] = round(1000 - amount, 2)
+    after["min_eod_balance_7d_p05_usd"] = round(800 - amount, 2)
+    after["prob_any_eod_negative_7d"] = 0 if amount <= 200 else 0.03
+    raw["risk_change"]["prob_any_eod_negative_7d_increase_pp"] = 0 if amount <= 200 else 3
+    return raw
+
+
+def test_counterfactual_requires_savings_goal_and_preserves_selected_response():
+    assess = Mock(side_effect=goal_search_response)
+    answer = result(assess, UserGoals(savings_target_usd=900))
+    alternative = answer.figures["alternative"]
+    assert alternative["found"]
+    assert alternative["amountUsd"] == 100
+    assert alternative["engine_response"] == goal_search_response(None, None, 100, None)
+    assert alternative["goal_results"][0]["engine_value"] == 900
+    assert alternative["goal_results"][0]["satisfied"]
+    assert len(answer.log[0]["output"]["calls"]) <= 20
+
+
+def test_no_goal_can_be_met_at_zero_reports_no_suggestion():
+    answer = result(goal_search_response, UserGoals(savings_target_usd=1001))
+    alternative = answer.figures["alternative"]
+    assert not alternative["found"]
+    assert alternative["reason"] == "goals_unattainable"
+    assert "không chi" in answer.message
+    assert answer.log[0]["output"]["calls"][-1]["amount_usd"] == 0
+
+
+def test_no_goals_keeps_policy_only_maximum():
+    answer = result(goal_search_response)
+    alternative = answer.figures["alternative"]
+    assert alternative["found"] and alternative["amountUsd"] == 200
+    assert "engine_response" not in alternative
+
+
+@pytest.mark.parametrize(("goals", "expected"), [
+    (UserGoals(min_buffer_usd=650), 150),
+    (UserGoals(max_risk_pct=0), 200),
+    (UserGoals(min_buffer_usd=650, savings_target_usd=900), 100),
+])
+def test_search_checks_each_goal(goals, expected):
+    answer = result(goal_search_response, goals)
+    alternative = answer.figures["alternative"]
+    assert alternative["amountUsd"] == expected
+    assert all(item["satisfied"] for item in alternative["goal_results"])
+
+
+def test_goal_violation_starts_search_even_when_policy_proceeds():
+    def assess(account, date, amount, balance):
+        raw = goal_search_response(account, date, amount, balance)
+        raw["scenarios"]["with_payment"]["prob_any_eod_negative_7d"] = 0
+        raw["risk_change"]["prob_any_eod_negative_7d_increase_pp"] = 0
+        return raw
+    answer = result(assess, UserGoals(savings_target_usd=900))
+    assert answer.action == "caution"
+    assert answer.figures["alternative"]["amountUsd"] == 100

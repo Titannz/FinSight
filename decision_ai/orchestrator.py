@@ -27,7 +27,7 @@ def run_decision(
 ) -> DecisionResult:
     """Assess risk, compare goals, disclose conflicts and explain the result."""
     raw, rec, alternative, calls = evaluate_risk(
-        assess, account_id, as_of, amount_usd, current_balance, policy,
+        assess, account_id, as_of, amount_usd, current_balance, policy, goals,
     )
     log = [{
         "agent": "risk",
@@ -56,6 +56,8 @@ def run_decision(
                 "output": {"action": action, "conflicts": conflicts},
                 "note": "A conflict never makes the decision more permissive."})
     message = explain(rec, goal_results, conflicts)
+    if goals is not None and alternative and alternative.get("reason") == "goals_unattainable":
+        message += " Không có khoản chi nào đáp ứng tất cả mục tiêu ngay cả khi không chi."
     log.append({"agent": "explanation", "input": {"recommendation": rec.message,
                 "goals": goal_results, "conflicts": conflicts},
                 "output": {"message": message}, "note": "Numbers come from recorded inputs."})

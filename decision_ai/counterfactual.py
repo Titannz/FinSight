@@ -23,6 +23,7 @@ def _cents(amount: float) -> int:
 def find_max_affordable_amount(
     assess: Callable[[float], dict], policy: RiskPolicy = DEFAULT_POLICY, *,
     requested_amount_usd: float = 0, max_calls: int = 20,
+    meets_goals: Callable[[dict], bool] | None = None,
 ) -> dict:
     """Return the TS-shaped search result, or the original non-ok engine response."""
     if (isinstance(max_calls, bool) or not isinstance(max_calls, (int, float))
@@ -50,7 +51,8 @@ def find_max_affordable_amount(
             raise ValueError("Opening balance changed during search")
 
         assessment = {"amountUsd": amount, "recommendation": asdict(recommendation)}
-        if recommendation.action == "proceed" and amount <= balance:
+        goals_met = meets_goals(raw) if meets_goals is not None else True
+        if recommendation.action == "proceed" and amount <= balance and goals_met:
             if candidate > lowest_rejected:
                 return {"found": False, "reason": "monotonicity_violation", "calls": calls}
             best = assessment
@@ -61,6 +63,9 @@ def find_max_affordable_amount(
             if best is not None and amount < best["amountUsd"]:
                 return {"found": False, "reason": "monotonicity_violation", "calls": calls}
             if candidate == 0:
+                if not goals_met:
+                    return {"found": False, "reason": "goals_unattainable",
+                            **assessment, "calls": calls}
                 return {"found": False, "reason": "baseline_risk_too_high",
                         **assessment, "calls": calls}
             lowest_rejected = min(lowest_rejected, candidate)

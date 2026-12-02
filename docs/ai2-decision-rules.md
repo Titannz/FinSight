@@ -60,6 +60,8 @@ Ba mục tiêu `min_buffer_usd`, `max_risk_pct`, `savings_target_usd` là đề 
 
 Agent counterfactual dùng lại lần đánh giá đầu và các tham số tài khoản, ngày, số dư cùng policy. Caller chịu trách nhiệm giữ mô hình và seed cố định. Khi hết ngân sách tìm kiếm, kết quả chỉ là khoản lớn nhất đã thử và đạt. `python -m decision_ai.demo` chạy J-5 với và không có mục tiêu. Demo dùng fixture và hàm rủi ro bậc thang giả lập để minh họa, không phản ánh kết quả engine thật cho các khoản khác.
 
+Khi có mục tiêu, mỗi khoản counterfactual chỉ được chấp nhận nếu policy cho `proceed` và tất cả mục tiêu đạt trên đúng phản hồi engine tại khoản đó. Giả định các điều kiện đạt không đảo chiều khi khoản chi tăng, như yêu cầu cho tìm kiếm nhị phân; thuật toán báo nếu phát hiện vi phạm trong các lần thử. Nếu không đạt mục tiêu tại khoản chi bằng không, luồng trả `goals_unattainable` và thông báo không có khoản phù hợp. Nếu hết lượt trước khi tìm được khoản đạt, kết quả báo hết ngân sách tìm kiếm.
+
 ## A2-5: nguồn số trong giải thích
 
 Lời giải thích chỉ dùng số của kết quả engine, các ngưỡng chính sách trong log và mục tiêu do người dùng cung cấp, trong đó xác suất engine được hiển thị dưới dạng phần trăm. Các cờ giới hạn của engine được giữ qua `recommend`. Test kiểm tra nguồn các số trong `tests/test_decision_ai_orchestrator.py` và `tests/test_decision_ai_chat.py`.
