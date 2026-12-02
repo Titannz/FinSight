@@ -30,6 +30,16 @@
 - Kiểm tra dấu `amount` và chuỗi số dư (chỉ đọc `data/raw/`): `python scripts/check_balance_integrity.py`, ghi `artifacts/metrics/balance_integrity_report.json`.
 - Panel dòng tiền ngày và feature XGBoost (không train): `python scripts/build_features.py`, ghi `data/processed/daily_cashflow.parquet`, `data/features/cashflow_features.parquet` và `artifacts/metrics/feature_pipeline_report.json`, khoảng 3,4 giây. Test: `python -m pytest tests/test_feature_engineering.py`. Thiết kế và kết quả: `docs/feature_engineering.md`.
 - Dự báo XGBoost và rủi ro thanh toán: `python scripts/train_cashflow_model.py` (train GPU, chọn trên validation, chấm holdout, ghi `artifacts/models/cashflow_forecaster/` và `artifacts/metrics/cashflow_model_*`, khoảng 35 giây), rồi `python scripts/demo_payment_risk.py`. Hàm gọi cho AI 2/backend: `predictive_ai.forecasting.cashflow.assess_payment_risk`. Test: `python -m pytest tests/test_payment_risk.py`. Chi tiết ở `docs/ai1-handoff.md`.
+- Phần Software Engineer, đã xác minh 02/12/2026 trên `origin/main` cộng phần SE (trạng thái và số liệu ở `docs/team-tasks.md` mục 5):
+  - Máy mới: trong một env Python 3.11, chạy `AI1_RAW_DIR=<thư mục raw> scripts/setup_pipeline.sh --with-api`. Lệnh này cài từ lock, chép các tệp raw còn thiếu, kiểm tra sha256, build, train và chạy test.
+  - API (`services/api/README.md`):
+    - Cài: `python -m pip install -r requirements.txt -r services/api/requirements-dev.txt -c requirements-lock.txt -c services/api/requirements-lock.txt`.
+    - Chạy: `services/api/start.sh`, CPU, mặc định `127.0.0.1:8000`.
+    - Test: `python -m pytest -q -ra services/api/tests`.
+    - Đo độ trễ: `python services/api/scripts/benchmark_latency.py`.
+    - Kiểm tra mẫu phản hồi: `python services/api/scripts/export_samples.py --check`.
+  - Giao diện (`frontend/README.md`): trong `frontend/` chạy `npm ci`, rồi `npm run dev` (proxy `/v1` tới API), `npm run test`, `npm run lint` và `npm run build`.
+  - CI chạy `.github/workflows/ci.yml` với `FINSIGHT_ALLOW_MISSING_DATA=1`: test cần `data/raw/` hoặc artifact sẽ bị bỏ qua có lý do. Không đặt biến này trên máy có dữ liệu.
 ## Commit và pull request
 
 - Viết tiêu đề commit ngắn, bắt đầu bằng động từ. Trong PR, tóm tắt thay đổi, liên kết issue nếu có và ghi kết quả kiểm tra. Đính kèm biểu đồ hoặc số liệu so sánh nếu giúp đánh giá thay đổi mô hình.

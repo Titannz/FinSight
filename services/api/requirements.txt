@@ -1,0 +1,5 @@
+# FinSight payment-risk API (runtime). Install on top of the root requirements:
+#   python -m pip install -r requirements.txt -r services/api/requirements.txt \
+#       -c requirements-lock.txt -c services/api/requirements-lock.txt
+fastapi>=0.165.0
+uvicorn>=0.55.0

@@ -1,0 +1,4 @@
+# Same rules as the repository root; `finsight_api` (here) and `predictive_ai` (root) are
+# first-party packages for import sorting.
+extend = "../../pyproject.toml"
+src = [".", "../.."]

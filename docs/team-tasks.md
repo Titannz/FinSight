@@ -71,17 +71,43 @@ Ghi chú cho AI 2:
 
 | ID | Ưu tiên | Việc | Phụ thuộc | Tiêu chí nghiệm thu | Trạng thái |
 |---|---|---|---|---|---|
-| SE-1 | P0 | API bọc `assess_payment_risk`, ví dụ `POST /v1/payment-risk`. Nạp context một lần khi khởi động. `ValueError` → HTTP 400. Các `status` dữ liệu trả HTTP 200 kèm trường `status` | A2-1 (schema) | Schema API khớp hợp đồng. Gọi thành công 3 tài khoản demo trong `scripts/demo_payment_risk.py`. Phản hồi không chứa NaN | TODO |
-| SE-2 | P0 | Giao diện demo: nhập tài khoản, ngày, số tiền, số dư (tùy chọn). Hiển thị hai đường số dư, dải p05–p95, xác suất trước và sau, thông báo trạng thái | SE-1 | Hiển thị đúng cả 3 trạng thái. Khi `balance_unavailable`, yêu cầu người dùng nhập số dư | TODO |
-| SE-3 | P0 | Môi trường tái lập: sửa `requirements-lock.txt` dòng 74 (đường dẫn build cục bộ của `packaging`), viết hướng dẫn hoặc script nhận `data/raw/` và chạy pipeline | — | Một máy sạch cài được từ lock, chạy được `build_features.py`, `train_cashflow_model.py`, `pytest` | TODO |
-| SE-4 | P1 | CI trên GitHub Actions: `ruff check .` và `pytest` | SE-3 | Test cần `data/raw/` phải được đánh dấu để bỏ qua có lý do khi CI không có dữ liệu. Phối hợp với AI 1 trước khi sửa test | TODO |
-| SE-5 | P1 | Test tích hợp đầu-cuối API → engine, cố định seed; đo độ trễ | SE-1 | Kết quả lặp lại được. So độ trễ với số đo ở mục 1 | TODO |
-| SE-6 | P2 | Đóng gói triển khai, chỉ chạy suy luận CPU | SE-3 | Image hoặc script khởi động không cần GPU | TODO |
+| SE-1 | P0 | API bọc `assess_payment_risk`, ví dụ `POST /v1/payment-risk`. Nạp context một lần khi khởi động. `ValueError` → HTTP 400. Các `status` dữ liệu trả HTTP 200 kèm trường `status` | A2-1 (schema) | Schema API khớp hợp đồng. Gọi thành công 3 tài khoản demo trong `scripts/demo_payment_risk.py`. Phản hồi không chứa NaN | DONE (theo `0.2-proposed`, chờ A2-1) |
+| SE-2 | P0 | Giao diện demo: nhập tài khoản, ngày, số tiền, số dư (tùy chọn). Hiển thị hai đường số dư, dải p05–p95, xác suất trước và sau, thông báo trạng thái | SE-1 | Hiển thị đúng cả 3 trạng thái. Khi `balance_unavailable`, yêu cầu người dùng nhập số dư | DONE |
+| SE-3 | P0 | Môi trường tái lập: sửa `requirements-lock.txt` dòng 74 (đường dẫn build cục bộ của `packaging`), viết hướng dẫn hoặc script nhận `data/raw/` và chạy pipeline | — | Một máy sạch cài được từ lock, chạy được `build_features.py`, `train_cashflow_model.py`, `pytest` | DONE |
+| SE-4 | P1 | CI trên GitHub Actions: `ruff check .` và `pytest` | SE-3 | Test cần `data/raw/` phải được đánh dấu để bỏ qua có lý do khi CI không có dữ liệu. Phối hợp với AI 1 trước khi sửa test | DONE (chờ lần chạy đầu trên GitHub) |
+| SE-5 | P1 | Test tích hợp đầu-cuối API → engine, cố định seed; đo độ trễ | SE-1 | Kết quả lặp lại được. So độ trễ với số đo ở mục 1 | DONE |
+| SE-6 | P2 | Đóng gói triển khai, chỉ chạy suy luận CPU | SE-3 | Image hoặc script khởi động không cần GPU | DONE phần ứng dụng; image/AWS do SE hạ tầng |
 
 Ghi chú cho SE:
 - Server chỉ cần CPU. GPU chỉ dùng khi train.
 - Thêm framework web (ví dụ FastAPI) là phụ thuộc mới. Đặt nó trong requirements riêng của service để không ảnh hưởng `predictive_ai`, và báo team.
 - `as_of_date` không được muộn hơn ngày cuối có dữ liệu (29/11/2026), nếu không hàm ném `ValueError`.
+
+Kết quả SE (02/12/2026, kiểm tra trên code của `origin/main` cộng phần SE). Chi tiết ở `services/api/README.md` và `frontend/README.md`.
+
+- **Báo team: có phụ thuộc mới.** FastAPI 0.165, uvicorn 0.55 và httpx2 (dùng cho test) nằm trong `services/api/requirements*.txt`. Khi cài, dùng kèm `-c requirements-lock.txt -c services/api/requirements-lock.txt`. Các gói của `predictive_ai` không đổi phiên bản.
+- **SE-1:**
+  - Endpoint gồm `POST /v1/payment-risk`, `GET /v1/meta` và `GET /healthz`.
+  - Cả 4 `status` (kể cả `artifact_unavailable` mới trên `main`) trả 200.
+  - Sai schema và mọi `ValueError` trả 400 với dạng `{"error": {...}}`. Phản hồi không bao giờ chứa NaN.
+  - Mẫu thật cho từng trạng thái nằm ở `services/api/samples/`. AI 2 có thể dùng chúng trong lúc chờ A1-4.
+- **SE-2:** `frontend/` dùng Vite, React 19, TypeScript và Tailwind, theo quy ước MVC trong spec của Khả Nam.
+  - Có 47 test.
+  - Đã chạy thử trên Chrome với API thật qua đủ 4 trạng thái. Khi `balance_unavailable`, giao diện yêu cầu nhập số dư.
+- **SE-3:**
+  - Dòng 74 của lock đã được sửa từ trước, nay là `packaging==26.4`.
+  - Lệnh mới `AI1_RAW_DIR=<thư mục raw> scripts/setup_pipeline.sh --with-api` làm các bước: cài từ lock, chép các tệp raw còn thiếu (không ghi đè), kiểm tra sha256, build feature, train, rồi chạy test.
+  - Đã chạy trong một env Python 3.11 trống: 95 + 53 test đạt, mẫu API tái tạo khớp từng byte.
+- **SE-4:**
+  - `.github/workflows/ci.yml` gồm job Python (pip check, ruff, pytest engine và API) và job frontend (lint, test, build).
+  - Test cần `data/raw/` hoặc artifact được bỏ qua có lý do khi `FINSIGHT_ALLOW_MISSING_DATA=1`. Thay đổi duy nhất ở test AI 1 là marker `requires_raw_data` trong `tests/test_scaffold.py`.
+  - Workflow đạt actionlint. Đã chạy giả lập không có dữ liệu ở local: 93 đạt + 2 bỏ qua, và 41 đạt + 12 bỏ qua.
+- **SE-5:**
+  - Test tích hợp xác nhận cùng request trả JSON giống hệt, kể cả sau khi nạp lại engine, và rủi ro không giảm khi số tiền tăng.
+  - Độ trễ qua HTTP: trung vị 9,34 ms, p95 9,71 ms. Số tham chiếu ở mục 1 là trung vị 8–16 ms, p95 32–45 ms.
+- **SE-6:**
+  - `services/api/start.sh` chạy hoàn toàn trên CPU (`CUDA_VISIBLE_DEVICES=""`, `OMP_NUM_THREADS=1`). Đã thử với 2 worker.
+  - Image và hạ tầng AWS do SE của team làm.
 
 ## 6. AI 1 — việc còn lại để hỗ trợ tích hợp
 

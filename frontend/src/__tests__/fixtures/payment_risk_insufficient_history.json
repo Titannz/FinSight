@@ -1,0 +1,54 @@
+{
+  "request": {
+    "account_id": "A00001058",
+    "as_of_date": "2026-11-29",
+    "payment_amount": 500.0
+  },
+  "response": {
+    "contract_version": "0.2-proposed",
+    "status": "insufficient_history",
+    "reasons": [
+      {
+        "code": "insufficient_history",
+        "message": "2 observed days before the forecast start; 28 required."
+      }
+    ],
+    "account_id": "A00001058",
+    "currency": "USD",
+    "as_of_date": "2026-11-29",
+    "forecast_dates": [
+      "2026-11-30",
+      "2026-12-01",
+      "2026-12-02",
+      "2026-12-03",
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-06"
+    ],
+    "payment": {
+      "amount_usd": 500.0,
+      "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+    },
+    "forecast": {
+      "method": "xgboost",
+      "daily_net_cashflow_usd": null,
+      "total_7d_net_cashflow_usd": null,
+      "observed_history_days": 2,
+      "required_history_days": 28
+    },
+    "opening_balance": {
+      "value_usd": null,
+      "source": null,
+      "negative": null
+    },
+    "scenarios": null,
+    "risk_change": null,
+    "simulation": null,
+    "evaluation_flags": {
+      "horizon_validated": true,
+      "as_of_weekday_evaluated": true,
+      "forecast_out_of_sample": true,
+      "risk_residuals_precede_as_of": true
+    }
+  }
+}

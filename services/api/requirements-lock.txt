@@ -1,0 +1,16 @@
+# Exact versions of the packages the API adds to the root environment (verified 02/12/2026,
+# Python 3.11, together with -c requirements-lock.txt). Shared dependencies such as anyio,
+# idna, h11 and typing_extensions stay pinned by the root requirements-lock.txt.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+click==8.5.1
+fastapi==0.165.0
+httpcore2==2.17.0
+httpx2==2.17.0
+opentelemetry-api==1.45.3
+pydantic==2.14.4
+pydantic_core==2.50.5
+starlette==1.10.0
+truststore==0.10.5
+typing-inspection==0.4.5
+uvicorn==0.55.0
