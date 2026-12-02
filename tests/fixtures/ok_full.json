@@ -1,0 +1,163 @@
+{
+  "contract_version": "0.2-proposed",
+  "status": "ok",
+  "reasons": [],
+  "account_id": "A00000181",
+  "currency": "USD",
+  "as_of_date": "2026-11-29",
+  "forecast_dates": [
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06"
+  ],
+  "payment": {
+    "amount_usd": 500.0,
+    "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day",
+    "date": "2026-11-30",
+    "days_observed_from_payment_date": 7
+  },
+  "forecast": {
+    "method": "xgboost",
+    "daily_net_cashflow_usd": [
+      29.17,
+      -7.4,
+      -3.35,
+      -1.1,
+      0.18,
+      -0.38,
+      1.24
+    ],
+    "total_7d_net_cashflow_usd": 18.36,
+    "observed_history_days": 247,
+    "required_history_days": 28
+  },
+  "opening_balance": {
+    "value_usd": 1284.81,
+    "source": "dataset_reconciled_eod",
+    "negative": false
+  },
+  "scenarios": {
+    "no_payment": {
+      "balance_after_decision_usd": 1284.81,
+      "negative_immediately_after_decision": false,
+      "balance_at_payment_time_usd": 1284.81,
+      "negative_at_payment_time": false,
+      "prob_negative_at_payment_time": 0.0,
+      "projected_eod_balance_usd": [
+        1313.98,
+        1306.58,
+        1303.23,
+        1302.13,
+        1302.31,
+        1301.93,
+        1303.17
+      ],
+      "projected_any_eod_negative": false,
+      "prob_any_eod_negative_7d": 0.0,
+      "eod_balance_p05_usd": [
+        1019.83,
+        730.65,
+        498.73,
+        493.59,
+        507.63,
+        524.11,
+        528.12
+      ],
+      "eod_balance_p50_usd": [
+        1286.6,
+        1251.77,
+        1225.14,
+        1223.08,
+        1221.0,
+        1217.47,
+        1178.77
+      ],
+      "eod_balance_p95_usd": [
+        2176.36,
+        2765.68,
+        2536.08,
+        2530.94,
+        2544.92,
+        2559.25,
+        2563.26
+      ],
+      "min_eod_balance_7d_p05_usd": 493.59,
+      "min_eod_balance_7d_p50_usd": 1019.83,
+      "min_eod_balance_7d_p95_usd": 1637.99
+    },
+    "with_payment": {
+      "balance_after_decision_usd": 784.81,
+      "negative_immediately_after_decision": false,
+      "balance_at_payment_time_usd": 784.81,
+      "negative_at_payment_time": false,
+      "prob_negative_at_payment_time": 0.0,
+      "projected_eod_balance_usd": [
+        813.98,
+        806.58,
+        803.23,
+        802.13,
+        802.31,
+        801.93,
+        803.17
+      ],
+      "projected_any_eod_negative": false,
+      "prob_any_eod_negative_7d": 0.063,
+      "eod_balance_p05_usd": [
+        519.83,
+        230.65,
+        -1.27,
+        -6.41,
+        7.63,
+        24.11,
+        28.12
+      ],
+      "eod_balance_p50_usd": [
+        786.6,
+        751.77,
+        725.14,
+        723.08,
+        721.0,
+        717.47,
+        678.77
+      ],
+      "eod_balance_p95_usd": [
+        1676.36,
+        2265.68,
+        2036.08,
+        2030.94,
+        2044.92,
+        2059.25,
+        2063.26
+      ],
+      "min_eod_balance_7d_p05_usd": -6.41,
+      "min_eod_balance_7d_p50_usd": 519.83,
+      "min_eod_balance_7d_p95_usd": 1137.99
+    }
+  },
+  "risk_change": {
+    "prob_any_eod_negative_7d_increase_pp": 6.3
+  },
+  "simulation": {
+    "n_simulations": 1000,
+    "seed": 42,
+    "sampling": "same resampled 7-day residual vectors for both scenarios",
+    "residual_source": "out-of-sample validation errors (actual - forecast), whole 7-day vectors, stratified by rolling_std_28 deciles",
+    "residual_pool_start": "2026-10-05",
+    "residual_pool_end": "2026-11-01",
+    "scale_feature": "rolling_std_28",
+    "scale_value_usd": 3.42,
+    "scale_stratum": 0,
+    "n_residual_vectors_in_stratum": 1249,
+    "event": "end-of-day balance < 0 USD on at least one of the 7 forecast days"
+  },
+  "evaluation_flags": {
+    "horizon_validated": true,
+    "as_of_weekday_evaluated": true,
+    "forecast_out_of_sample": true,
+    "risk_residuals_precede_as_of": true
+  }
+}

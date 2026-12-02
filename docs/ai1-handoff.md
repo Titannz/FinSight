@@ -1,6 +1,6 @@
 # FinSight — Bàn giao AI 1 (dữ liệu, dự báo dòng tiền, rủi ro thiếu hụt)
 
-Đây là tài liệu bàn giao duy nhất của AI 1. Mọi phiên cập nhật tại đây. Cập nhật lần cuối: 30/11/2026.
+Đây là tài liệu bàn giao duy nhất của AI 1. Mọi phiên cập nhật tại đây. Cập nhật lần cuối: 02/12/2026.
 
 ## 1. Cách dùng
 
@@ -78,7 +78,9 @@ Số đo trên dữ liệu thật (`feature_pipeline_report.json`, khối `balan
 | Hàm công khai `assess_payment_risk` và demo | DONE (hợp đồng `0.2-proposed`, chưa được AI 2 duyệt) | `forecasting/cashflow.py`, `scripts/demo_payment_risk.py` |
 | `forecast_balance_projection` (hợp đồng 0.1, chỉ baseline) | Giữ nguyên để không đổi interface | dùng `assess_payment_risk` cho luồng mới |
 | `validate_transactions_schema` | SCAFFOLD, không nằm trên luồng | kiểm tra đầu vào nằm trong `preprocess_transactions` |
-| Xuất bản GitHub | Đang review, chưa merge | README tiếng Việt: PR #1 (`docs/readme-vi`). Code, script, test và tài liệu AI 1: PR riêng vào `main`. `data/` và `artifacts/` không lên Git |
+| Xuất bản GitHub | DONE | PR #1 (README) và PR #2 (code AI 1) đã merge vào `main` ngày 01/12/2026. `data/` và `artifacts/` không lên Git |
+| Ngày trả trong 7 ngày (`payment_date`, A1-2) | DONE, chờ review | `assess_payment_risk(payment_date=...)`, `simulate_cashflow_paths(payment_day_index=...)`, nhánh `feature/ai1-payment-date` |
+| Fixture JSON từ engine thật cho J-5 | DONE | `tests/fixtures/ok_full.json`, `ok_full_payment_date.json`, `scripts/export_contract_fixtures.py` |
 
 ## 6. Kết quả dự báo (chạy 30/11/2026)
 
@@ -168,7 +170,7 @@ Các khoảng giữa có ít mẫu và nghiêng về dự báo cao hơn thực t
 - Xác suất không giảm khi khoản chi tăng, đúng trên mọi cửa sổ.
 - Tỷ lệ cửa sổ có xác suất tăng so với khoản chi 0: 3,57% với 250 USD và 5,28% với 1.000 USD.
 
-## 8. Hợp đồng gọi hàm (`0.2-proposed`, chưa được AI 2 duyệt)
+## 8. Hợp đồng gọi hàm (`0.2-proposed`, chờ SE chốt J-4 trước khi nâng lên `0.2`)
 
 ```python
 from predictive_ai.forecasting.cashflow import assess_payment_risk, load_risk_context
@@ -179,12 +181,14 @@ result = assess_payment_risk(
     current_balance=None,               # số dư cuối D đã xác nhận; None = tra dataset
     context=ctx,                        # bỏ qua thì dùng default_risk_context() có cache
     method=None,                        # None = default_method ("xgboost") trong artifact
+    payment_date=None,                  # None = trừ ngay sau D; hoặc một ngày D+1..D+7
 )
 ```
 
 **Đầu vào.**
 - `payment_amount` hữu hạn, ≥ 0.
 - `current_balance` nếu truyền thì phải hữu hạn.
+- `payment_date` (tùy chọn) là một ngày lịch trong D+1…D+7; ngoài khoảng đó hàm ném `ValueError`. Xem phần "Ngày trả trong 7 ngày" bên dưới.
 - `as_of_date` là một ngày lịch, không muộn hơn ngày cuối có dữ liệu.
 - `method` thuộc `xgboost`, `mean_4_same_weekday`, `last_week_same_weekday`.
 - Trước khi có đủ nhãn để chọn mô hình, hàm trả `artifact_unavailable` và `forecast = null` cho XGBoost hoặc phương pháp mặc định. Nếu caller chọn đích danh một baseline, hàm vẫn dự báo từ lịch sử. Khi kho sai số chưa sẵn sàng, kết quả không có xác suất rủi ro. Ngày cutoff tính đến hết ngày D, bao gồm chính ngày đó.
@@ -207,11 +211,12 @@ result = assess_payment_risk(
 |---|---|
 | `contract_version`, `status`, `reasons[{code, message}]` | |
 | `account_id`, `currency` (`USD`), `as_of_date`, `forecast_dates[7]` | |
-| `payment.amount_usd`, `payment.timing` | Thời điểm trừ tiền |
+| `payment.amount_usd`, `payment.timing`, `payment.date`, `payment.days_observed_from_payment_date` | Số tiền, cách trừ, ngày trừ, số ngày dự báo tính từ ngày trừ (gồm ngày trừ) |
 | `forecast.method`, `daily_net_cashflow_usd[7]`, `total_7d_net_cashflow_usd`, `observed_history_days`, `required_history_days` | |
 | `opening_balance.value_usd`, `.source`, `.negative` | |
 | `scenarios.no_payment` / `.with_payment` | Xem dòng tiếp theo |
-| `balance_after_decision_usd`, `negative_immediately_after_decision` | Số dư ngay sau quyết định |
+| `balance_after_decision_usd`, `negative_immediately_after_decision` | Số dư ngay sau quyết định (cuối ngày D) |
+| `balance_at_payment_time_usd`, `negative_at_payment_time`, `prob_negative_at_payment_time` | Số dư ngay sau khi trừ tiền (dự báo điểm) và xác suất âm tại thời điểm đó. Với `no_payment`: cùng thời điểm, không trừ |
 | `projected_eod_balance_usd[7]`, `projected_any_eod_negative` | Đường số dư theo dự báo điểm |
 | `prob_any_eod_negative_7d` | Xác suất có ít nhất một ngày cuối ngày âm |
 | `eod_balance_p05/p50/p95_usd[7]`, `min_eod_balance_7d_p05/p50/p95_usd` | Phân vị từ mô phỏng |
@@ -228,6 +233,30 @@ result = assess_payment_risk(
   - Rủi ro tăng **6,3 điểm phần trăm**. Kho sai số: decile 0, 1.249 vector.
 - `A00001058`: `status = insufficient_history`, có 2 ngày lịch sử trên 28 ngày cần.
 - `A00000001`: `status = balance_unavailable` (`balance_not_reconciled`). Vẫn có dự báo 7 ngày, tổng −391,65 USD.
+
+**Ngày trả trong 7 ngày (`payment_date`, A1-2, 02/12/2026).**
+- Khoản chi bị trừ đúng một lần, ở đầu ngày `payment_date`, trước dòng tiền của ngày đó. Bỏ trống thì kết quả giống hệt trước: trừ ngay sau khi D kết thúc, tức đầu ngày D+1.
+- Hai kịch bản vẫn dùng cùng các đường mô phỏng. Ngoài 3 trường `*_at_payment_time`, khối `no_payment` không đổi theo ngày trả.
+- `balance_after_decision_usd` và `negative_immediately_after_decision` giữ nghĩa cũ (ngay sau cuối ngày D). Khi hoãn, `with_payment` chưa bị trừ ở thời điểm đó, nên tín hiệu "âm ngay sau khi trả" (J-2) là `negative_at_payment_time` và `prob_negative_at_payment_time`. Khi không hoãn, hai cặp trường trùng nhau.
+- **Khi so sánh ngày trả:** biến cố chỉ đo đến D+7. Trả càng muộn thì càng ít ngày sau khi trả được quan sát, nên xác suất không bao giờ tăng khi hoãn. Không chọn ngày chỉ vì xác suất thấp hơn; xem `days_observed_from_payment_date`.
+
+Ví dụ J-5 (`A00000181`, D = 29/11/2026, 500 USD, engine thật, xác suất khi không chi là 0,0):
+
+| Ngày trả | Số ngày quan sát | P(có ngày cuối ngày âm) | Tăng (điểm %) | P(âm ngay sau khi trả) |
+|---|---:|---:|---:|---:|
+| 30/11 (mặc định) | 7 | 0,063 | 6,3 | 0,000 |
+| 01/12 | 6 | 0,063 | 6,3 | 0,000 |
+| 02/12 | 5 | 0,063 | 6,3 | 0,000 |
+| 03/12 | 4 | 0,063 | 6,3 | 0,053 |
+| 04/12 | 3 | 0,046 | 4,6 | 0,063 |
+| 05/12 | 2 | 0,003 | 0,3 | 0,046 |
+| 06/12 | 1 | 0,003 | 0,3 | 0,003 |
+
+**Fixture từ engine thật.** `tests/fixtures/ok_full.json` (J-5) và `tests/fixtures/ok_full_payment_date.json` (J-5, trả 03/12/2026), tạo bằng `python scripts/export_contract_fixtures.py`. Khi máy có dữ liệu và model, `test_real_fixtures_match_engine` so lại từng tệp với engine.
+
+**Kiểm chứng J-5 với code AI 2** (nhánh `feature/ai2-multi-agent` @ `211846c`, gọi `decision_ai.chat.handle_payment_risk("user_01", "chi 500 USD")` với engine thật, 02/12/2026):
+- Output engine trùng `ok_full.json`. Mảng biểu đồ và xác suất trong widget trùng mảng của engine.
+- Khuyến nghị `caution` (tăng 6,3 điểm phần trăm, ngưỡng tạm 2/10/10). Tìm kiếm counterfactual gọi engine 18 lần, ra khoản tối đa 481,46 USD (tăng 0,6 điểm phần trăm, `proceed`).
 
 **Ví dụ có số dư do caller cung cấp:**
 
@@ -263,6 +292,7 @@ Khi cả tám tệp báo `OK`, chạy các lệnh bên dưới. Hai lệnh đầ
 python scripts/build_features.py          # panel, feature, số dư cuối ngày; khoảng 4,4 giây
 python scripts/train_cashflow_model.py    # train GPU, chọn, chấm holdout, lưu model, rủi ro; khoảng 35 giây
 python scripts/demo_payment_risk.py       # 3 trường hợp demo; khoảng 1 giây
+python scripts/export_contract_fixtures.py  # ghi lại tests/fixtures/ok_full*.json từ engine thật
 python scripts/run_cashflow_baseline.py   # backtest baseline 8 tuần (artifact không đổi)
 python scripts/check_balance_integrity.py
 python scripts/verify_env.py
@@ -297,6 +327,7 @@ Tất cả nằm trong thư mục đã bị `.gitignore` loại khỏi commit. M
 - Biến cố tính theo ngưỡng 0 USD và độ phân giải ngày. Chưa dùng `overdraft_limit`. Chưa xét các bút toán còn lại trong ngày D sau thời điểm quyết định.
 - Chỉ USD, cấp tài khoản, horizon 7 ngày. Phí được giữ trong `amount`.
 - Bộ dữ liệu nguồn được bàn giao riêng trong team. Mục 9 hướng dẫn kiểm tra phiên bản đã nhận.
+- Với `payment_date`, rủi ro chỉ đo đến D+7: không đo được hậu quả sau D+7 của khoản trả muộn (mục 8).
 
 ## 12. Nhật ký và mốc kế tiếp
 
@@ -304,22 +335,25 @@ Tất cả nằm trong thư mục đã bị `.gitignore` loại khỏi commit. M
 |---|---|---|
 | 30/11/2026 | Tạo tài liệu bàn giao. 51 test đạt | Kiro |
 | 30/11/2026 | Thêm bảng số dư point-in-time; train XGBoost GPU và chọn trên validation; so trên holdout; lưu và nạp CPU; Monte Carlo và hiệu chỉnh; viết `assess_payment_risk` và demo; 83 test đạt | Kiro |
+| 02/12/2026 | A1-2: thêm `payment_date`; xuất fixture J-5 từ engine thật; chạy J-5 với code AI 2; ghi xác nhận J-1 đến J-3 của AI 1 lên PR; 110 test đạt | Kiro |
 
-**Việc AI 1 đang chờ AI 2 phản hồi.** Không bắt đầu các việc này trước khi AI 2 trả lời J-1 đến J-5 trong `docs/team-tasks.md`.
+**Việc AI 1.** AI 2 đã phản hồi J-1 đến J-4 trong `docs/ai2-contract-response.md` (PR #4). AI 1 xác nhận J-1 đến J-3 vì engine đã chạy đúng như vậy; J-4 chờ Software Engineer.
 
 | ID | Việc | Trạng thái |
 |---|---|---|
-| A1-1 | Áp dụng quyết định về ngưỡng, thời điểm trừ tiền, nguồn số dư và trường bắt buộc vào hợp đồng, giữ tương thích ngược | CHỜ AI 2 |
-| A1-2 | Cho phép ngày trả tiền nằm trong 7 ngày dự báo | CHỜ AI 2 |
-| A1-3 | Đo hiệu chỉnh rủi ro trên tài khoản rủi ro cao; cân nhắc refit train + validation và origin mọi thứ trong tuần | CHỜ AI 2 |
-| A1-4 | Xuất 3 tệp JSON mẫu (3 trạng thái) cho AI 2 và SE | CHỜ AI 2 |
+| A1-1 | Áp dụng quyết định về ngưỡng, thời điểm trừ tiền, nguồn số dư và trường bắt buộc vào hợp đồng, giữ tương thích ngược | CHỜ SE (J-4). J-1 đến J-3 không cần sửa engine. Nâng `RISK_CONTRACT_VERSION` lên `0.2` khi SE chốt J-4 |
+| A1-2 | Cho phép ngày trả tiền nằm trong 7 ngày dự báo | DONE, chờ review (nhánh `feature/ai1-payment-date`) |
+| A1-3 | Đo hiệu chỉnh rủi ro trên tài khoản rủi ro cao; cân nhắc refit train + validation và origin mọi thứ trong tuần | TODO |
+| A1-4 | Xuất 3 tệp JSON mẫu (3 trạng thái) cho AI 2 và SE | MỘT PHẦN: `ok_full.json`, `ok_full_payment_date.json` từ engine thật; fixture các trạng thái khác AI 2 đã có |
 
-**Làm được ngay, không cần chờ:** review và merge PR #1 (README) cùng PR code AI 1; chia sẻ `data/raw/` qua kênh nội bộ. Sau khi merge, sửa câu "code AI 1 chưa lên `main`" trong README và đổi danh sách tài liệu ở đó sang link.
+**Mốc kế tiếp:** SE chốt J-4, rồi AI 1 nâng hợp đồng lên `0.2`; team duyệt ba ngưỡng 2/10/10; AI 2 dùng `payment_date` cho A2-6.
 
 ## 13. Kết quả kiểm tra lần này (30/11/2026, Python 3.11.18, env `finguard`)
 
 | Lệnh | Kết quả |
 |---|---|
+| `python -m pytest -q -ra` (02/12/2026, nhánh `feature/ai1-payment-date`) | **110 passed**, 0 failed, 0 skipped; `ruff check .` đạt |
+| Kiểm tra chéo A1-2 (02/12/2026) | Cố ý bỏ qua ngày trả, rút mẫu mới theo ngày trả, lấy số dư sau dòng tiền của ngày trả: mỗi lỗi làm test báo đỏ. Sau khi khôi phục, 110/110 đạt |
 | `python -m pytest -q -ra` | **83 passed**, 0 failed, 0 skipped |
 | `ruff check .` | All checks passed |
 | `python -m pip check` | No broken requirements found |
