@@ -35,6 +35,19 @@ Mọi lần gọi phải dùng cùng tài khoản, ngày, số dư, mô hình v�
 
 Kết quả tìm được gồm số tiền và khuyến nghị tiếng Việt từ đúng phản hồi của engine, kèm số lần gọi. Giới hạn mặc định là 20 lần, tính cả lần đầu. Khi hết lượt, `exhausted: true` cho biết số tiền trả về là khoản lớn nhất **đã thử và đạt**. Nếu hết lượt trước khi có khoản nào đạt, hàm trả `call_budget_exhausted`. Hiện bên gọi cung cấp hàm `assess`; SE-1 sẽ nối hàm này với API của AI 1.
 
+## Dùng lớp quyết định Python
+
+Gói `decision_ai` dùng thư viện chuẩn Python. Trong khi nhóm chọn runtime backend, `agents/decision.ts` là bản tham chiếu cho khuyến nghị, `agents/contract.ts` cho kiểm tra đầu vào và `agents/counterfactual.ts` cho tìm kiếm khoản chi. Hai bản dùng chung dữ liệu kiểm thử trong `tests/fixtures/`.
+
+Từ thư mục gốc, chạy ví dụ với fixture hoặc chạy bộ kiểm thử AI 2:
+
+```sh
+python -c "import json; from pathlib import Path; from decision_ai import recommend; print(recommend(json.loads(Path('tests/fixtures/ok.json').read_text(encoding='utf-8'))).message)"
+python -m pytest -q tests/test_decision_ai_recommend.py tests/test_decision_ai_counterfactual.py
+```
+
+Backend có thể gọi `recommend(result)` với dict từ engine. Để tìm khoản chi thay thế, gọi `find_max_affordable_amount(assess, policy, requested_amount_usd=amount)` với hàm đồng bộ `assess(amount_usd)` giữ cố định tài khoản, ngày, số dư, mô hình và seed. Kết quả tìm kiếm giữ các khóa của bản TypeScript, gồm `amountUsd` khi có khoản chi.
+
 ## Câu hỏi mở cho team
 
 - Ba ngưỡng `safeIncreasePp` 2 điểm phần trăm, `cautionIncreasePp` 10 điểm phần trăm và `maxAbsoluteRiskPct` 10% đều là PLACEHOLDER, chờ team phê duyệt.
