@@ -52,6 +52,18 @@ Backend có thể gọi `recommend(result)` với dict từ engine. Để tìm k
 
 ## Nhận diện câu hỏi thanh toán trong chat
 
+## A2-4: luồng multi-agent
+
+`decision_ai.orchestrator.run_decision` chạy agent rủi ro, agent mục tiêu, phân tích xung đột và agent giải thích theo thứ tự. Với status thiếu dữ liệu, luồng dừng ngay sau agent rủi ro, trả lời về dữ liệu thiếu và không đánh giá mục tiêu. Log gồm các mục `agent`, `input`, `output`, `note`; mục rủi ro giữ kết quả của mọi lần gọi engine, kể cả các phép thử counterfactual.
+
+Ba mục tiêu `min_buffer_usd`, `max_risk_pct`, `savings_target_usd` là đề xuất AI 2, chưa có trong hợp đồng AI 1. Chúng lần lượt so với P05 của số dư cuối ngày thấp nhất, xác suất âm sau chi và số dư ngay sau quyết định. Bằng ngưỡng được tính là đạt. Giả định chọn P05 làm đại diện cho mức đệm và xem mục tiêu dưới ngưỡng rủi ro tuyệt đối của chính sách là chặt hơn, kể cả khi mục tiêu đang đạt. Nếu chính sách cho `proceed` mà mục tiêu không đạt hoặc mức rủi ro người dùng chặt hơn, kết quả thành `caution`; `caution` và `avoid` giữ nguyên. Xung đột và các số nguồn được ghi trong log và thông điệp. Mục tiêu đệm hoặc tiết kiệm không có ngưỡng tương đương trong chính sách, nên chỉ báo xung đột khi mục tiêu không đạt và chính sách cho `proceed`.
+
+Agent counterfactual dùng lại lần đánh giá đầu và các tham số tài khoản, ngày, số dư cùng policy. Caller chịu trách nhiệm giữ mô hình và seed cố định. Khi hết ngân sách tìm kiếm, kết quả chỉ là khoản lớn nhất đã thử và đạt. `python -m decision_ai.demo` chạy J-5 với và không có mục tiêu. Demo dùng fixture và hàm rủi ro bậc thang giả lập để minh họa, không phản ánh kết quả engine thật cho các khoản khác.
+
+## A2-5: nguồn số trong giải thích
+
+Lời giải thích chỉ dùng số của kết quả engine, các ngưỡng chính sách trong log và mục tiêu do người dùng cung cấp, trong đó xác suất engine được hiển thị dưới dạng phần trăm. Các cờ giới hạn của engine được giữ qua `recommend`. Test kiểm tra nguồn các số trong `tests/test_decision_ai_orchestrator.py` và `tests/test_decision_ai_chat.py`.
+
 `decision_ai.intent.parse_payment_question` chuẩn hóa Unicode NFC, dùng từ khóa để nhận diện câu hỏi thanh toán và yêu cầu đúng một số tiền có đơn vị USD, $, đô, đô la, dollar hoặc dollars. Các câu hỏi khác được chuyển cho bộ xử lý chat hiện có. Số tiền thiếu đơn vị, VNĐ, nghìn, k, triệu hoặc nhiều số đều cần hỏi lại bằng USD. Không chuyển đổi từ VNĐ.
 
 Khi có đơn vị USD và số tiền có cả dấu chấm lẫn dấu phẩy, dấu cuối là dấu thập phân nếu theo sau bởi một hoặc hai chữ số, dấu còn lại phân cách hàng nghìn theo nhóm ba chữ số. Ví dụ `1,250.50 USD` và `1.250,50 USD` đều là 1250,50 USD. Với một loại dấu và đúng ba chữ số sau dấu, `1.250 USD` và `1,250 USD` đều là 1250 USD. Nếu thiếu đơn vị, hệ thống hỏi lại bằng USD.

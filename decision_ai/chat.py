@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .counterfactual import find_max_affordable_amount
-from .decision import DEFAULT_POLICY, Recommendation, RiskPolicy, recommend
+from .decision import DEFAULT_POLICY, Recommendation, RiskPolicy, _format_number, recommend
 from .intent import _usd_amount, parse_payment_question
 
 # Proposed demo mapping, awaiting SE confirmation.
@@ -92,6 +92,7 @@ def handle_payment_risk(
         )
         if search.get("found"):
             prefix = "Khoản lớn nhất đã thử và đạt" if search.get("exhausted") else "Khoản tối đa"
-            reply += f" {prefix} là {search['amountUsd']:.2f} USD. "
+            amount_text = _format_number(search["amountUsd"], money=True)
+            reply += f" {prefix} là {amount_text} USD. "
             reply += search["recommendation"]["message"]
     return ChatReply(reply, widget, decision)

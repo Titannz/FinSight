@@ -43,8 +43,8 @@ def assert_reply_numbers_are_from_sources(reply, sources, message):
             values.add(abs(value))
             values.add(abs(value * 100))
     collect(sources)
-    for value in re.findall(r"(?<![\w])\d+(?:[.,]\d+)?", reply):
-        assert float(value.replace(",", ".")) in values
+    for value in re.findall(r"(?<![\w])\d+(?:\.\d{3})*(?:,\d+)?", reply):
+        assert float(value.replace(".", "").replace(",", ".")) in values
 
 
 def test_demo_copies_chart_and_uses_counterfactual():
@@ -72,6 +72,23 @@ def test_demo_copies_chart_and_uses_counterfactual():
         )
     assert set(answer.http_payload()) == {"reply", "widget"}
     assert answer.widget["type"] == "risk"
+
+
+@pytest.mark.parametrize("action", ["proceed", "caution", "avoid"])
+def test_reply_number_provenance_for_actions(action):
+    responses = []
+    def assess(account, date, amount, balance):
+        raw = ok_response(amount)
+        if action == "proceed":
+            raw["risk_change"]["prob_any_eod_negative_7d_increase_pp"] = 0
+            raw["scenarios"]["with_payment"]["prob_any_eod_negative_7d"] = 0
+        if action == "avoid" and amount == 500:
+            raw["scenarios"]["with_payment"]["negative_immediately_after_decision"] = True
+        responses.append(raw)
+        return raw
+    answer = handle_payment_risk("user_01", "chi 500 USD", assess=assess, session={})
+    assert answer.recommendation.action == action
+    assert_reply_numbers_are_from_sources(answer.reply, responses, "chi 500 USD")
 
 
 @pytest.mark.parametrize("name", [
