@@ -52,7 +52,7 @@ Backend có thể gọi `recommend(result)` với dict từ engine. Để tìm k
 
 ## Nhận diện câu hỏi thanh toán trong chat
 
-`decision_ai.intent.parse_payment_question` dùng từ khóa để nhận diện câu hỏi thanh toán và yêu cầu đúng một số tiền có đơn vị USD hoặc ký hiệu $. Các câu hỏi khác được chuyển cho bộ xử lý chat hiện có. Số tiền thiếu đơn vị, VNĐ, nghìn, k, triệu hoặc nhiều số đều cần hỏi lại bằng USD. Không chuyển đổi từ VNĐ.
+`decision_ai.intent.parse_payment_question` chuẩn hóa Unicode NFC, dùng từ khóa để nhận diện câu hỏi thanh toán và yêu cầu đúng một số tiền có đơn vị USD, $, đô, đô la, dollar hoặc dollars. Các câu hỏi khác được chuyển cho bộ xử lý chat hiện có. Số tiền thiếu đơn vị, VNĐ, nghìn, k, triệu hoặc nhiều số đều cần hỏi lại bằng USD. Không chuyển đổi từ VNĐ.
 
 `decision_ai.chat.handle_payment_risk` nhận hàm `assess` và session do caller quản lý. Khi thiếu số dư, session giữ tài khoản, ngày và khoản chi để đánh giá lại với số dư USD do người dùng xác nhận tại cuối ngày D. Một câu hỏi thanh toán mới xóa yêu cầu số dư cũ. Nếu caller không cung cấp số dư, engine tự tra số dư dataset đã đối soát. Khi `ok`, widget `risk` lấy trực tiếp bảy ngày, hai chuỗi số dư và hai xác suất từ engine. Khi `caution` hoặc `avoid`, tìm khoản thay thế và nêu số liệu của lần đánh giá khoản tìm được. Trạng thái thiếu dữ liệu chỉ trả văn bản.
 

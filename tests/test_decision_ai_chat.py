@@ -2,6 +2,7 @@
 
 import json
 import re
+import unicodedata
 from copy import deepcopy
 from pathlib import Path
 from unittest.mock import Mock
@@ -99,6 +100,16 @@ def test_pending_balance():
     assert result.widget["type"] == "risk"
     assert assess.call_args.args == ("A00000001", "2026-11-29", 100, 500)
     assert not session
+
+
+def test_pending_balance_accepts_decomposed_usd_word():
+    assess = Mock(side_effect=[fixture("balance_unavailable"), ok_response(100)])
+    session = {}
+    handle_payment_risk("user_02", "chi 100 USD", assess=assess, session=session)
+    message = unicodedata.normalize("NFD", "số dư 500 đô")
+    answer = handle_payment_risk("user_02", message, assess=assess, session=session)
+    assert answer.widget["type"] == "risk"
+    assert assess.call_args.args == ("A00000001", "2026-11-29", 100, 500)
 
 
 @pytest.mark.parametrize(("user", "account"), [
