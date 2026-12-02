@@ -1,0 +1,134 @@
+{
+  "user_id": "user_02",
+  "name": "Trần Thị B",
+  "persona_tag": "Cảnh báo giao dịch bất thường",
+  "account_id": "A00000001",
+  "currency": "USD",
+  "balance": 510.3,
+  "balance_as_of": "2026-11-29",
+  "balance_source": "bank_recorded_end_of_day",
+  "balance_reconciled": false,
+  "total_spent_this_month": 1037.94,
+  "transactions": [
+    {
+      "id": "b8e80bee788d4109977447f3ae735a78",
+      "date": "2026-11-28",
+      "merchant": "Subway",
+      "category": "Ăn uống",
+      "amount": 8.24,
+      "is_anomaly": false
+    },
+    {
+      "id": "afb6be45751a4713a9158593493dc33e",
+      "date": "2026-11-27",
+      "merchant": "ATM",
+      "category": "Tài chính",
+      "amount": 150.0,
+      "is_anomaly": false
+    },
+    {
+      "id": "a6b54195995c43b8a95d276bbf5915e9",
+      "date": "2026-11-27",
+      "merchant": "Amazon Prime",
+      "category": "Đăng ký dịch vụ",
+      "amount": 17.92,
+      "is_anomaly": false
+    },
+    {
+      "id": "a9ba7c7758814738a41fd32dedc2255f",
+      "date": "2026-11-25",
+      "merchant": "Vela Neobank - Returned Item",
+      "category": "Tài chính",
+      "amount": 18.0,
+      "is_anomaly": false
+    },
+    {
+      "id": "f95674bd30974721adec8fd03253afb5",
+      "date": "2026-11-19",
+      "merchant": "Vela Neobank - Returned Item",
+      "category": "Tài chính",
+      "amount": 18.0,
+      "is_anomaly": false
+    },
+    {
+      "id": "cc68ae3662ea4789b02ae88f404fa4e5",
+      "date": "2026-11-13",
+      "merchant": "Walgreens",
+      "category": "Sức khỏe",
+      "amount": 4.53,
+      "is_anomaly": false
+    },
+    {
+      "id": "f9095daa320246789ea49fd2c909e17b",
+      "date": "2026-11-09",
+      "merchant": "Vela Neobank - Returned Item",
+      "category": "Tài chính",
+      "amount": 18.0,
+      "is_anomaly": false
+    },
+    {
+      "id": "e916d17eaa724a6eb988c967509660c0",
+      "date": "2026-11-07",
+      "merchant": "Vela Neobank - Overdraft Fee",
+      "category": "Tài chính",
+      "amount": 19.11,
+      "is_anomaly": false
+    },
+    {
+      "id": "b7df980cbf8d4dbf863debc21ce37654",
+      "date": "2026-11-07",
+      "merchant": "Panera Bread",
+      "category": "Ăn uống",
+      "amount": 15.25,
+      "is_anomaly": false
+    },
+    {
+      "id": "29042a9aef7f4a5c98c30ad0689cde38",
+      "date": "2026-11-03",
+      "merchant": "Chipotle",
+      "category": "Ăn uống",
+      "amount": 19.93,
+      "is_anomaly": false
+    },
+    {
+      "id": "7725bda21c5045eba53302c5f326057a",
+      "date": "2026-11-03",
+      "merchant": "Trader Joe's",
+      "category": "Thực phẩm",
+      "amount": 28.75,
+      "is_anomaly": false
+    },
+    {
+      "id": "7de46bbb19104b54acf24feb72fcf2e1",
+      "date": "2026-11-03",
+      "merchant": "Walmart",
+      "category": "Thực phẩm",
+      "amount": 23.98,
+      "is_anomaly": false
+    },
+    {
+      "id": "3dfbb6cf6f4146e18f1b102f82f31007",
+      "date": "2026-11-03",
+      "merchant": "Vela Neobank - Returned Item",
+      "category": "Tài chính",
+      "amount": 20.0,
+      "is_anomaly": false
+    },
+    {
+      "id": "8abb65f5c7394685af9d9288fb79a07d",
+      "date": "2026-11-02",
+      "merchant": "LensCrafters",
+      "category": "Sức khỏe",
+      "amount": 240.04,
+      "is_anomaly": false
+    },
+    {
+      "id": "b2fa2f5c79eb48a7a80b153bb40451bf",
+      "date": "2026-11-02",
+      "merchant": "Costco Gas",
+      "category": "Di chuyển",
+      "amount": 80.19,
+      "is_anomaly": false
+    }
+  ]
+}

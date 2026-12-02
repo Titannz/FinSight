@@ -1,0 +1,134 @@
+{
+  "user_id": "user_01",
+  "name": "Nguyễn Văn A",
+  "persona_tag": "Tiêu dùng cao (Ăn uống/Mua sắm)",
+  "account_id": "A00004913",
+  "currency": "USD",
+  "balance": 1444.26,
+  "balance_as_of": "2026-11-29",
+  "balance_source": "bank_recorded_end_of_day",
+  "balance_reconciled": false,
+  "total_spent_this_month": 4744.25,
+  "transactions": [
+    {
+      "id": "fac7846f83e743eaa5c0105d8422ad35",
+      "date": "2026-11-29",
+      "merchant": "DoorDash",
+      "category": "Ăn uống",
+      "amount": 35.59,
+      "is_anomaly": false
+    },
+    {
+      "id": "79cc05377cc84c58a6eaccdf59f1ed8d",
+      "date": "2026-11-29",
+      "merchant": "Shell",
+      "category": "Di chuyển",
+      "amount": 109.54,
+      "is_anomaly": false
+    },
+    {
+      "id": "3bcc4e04d3be425da88845d4c1c252b6",
+      "date": "2026-11-29",
+      "merchant": "Booking.com",
+      "category": "Du lịch",
+      "amount": 253.66,
+      "is_anomaly": false
+    },
+    {
+      "id": "90022a7f9045465bb002eda460e28f98",
+      "date": "2026-11-28",
+      "merchant": "McDonald's",
+      "category": "Ăn uống",
+      "amount": 16.49,
+      "is_anomaly": false
+    },
+    {
+      "id": "8d2c060de7114be89e1b91df85c0ff77",
+      "date": "2026-11-28",
+      "merchant": "McDonald's",
+      "category": "Ăn uống",
+      "amount": 10.33,
+      "is_anomaly": false
+    },
+    {
+      "id": "56301bcec2d84f9ebdb7f1fd81e256c5",
+      "date": "2026-11-28",
+      "merchant": "Chevron",
+      "category": "Di chuyển",
+      "amount": 120.45,
+      "is_anomaly": false
+    },
+    {
+      "id": "016bf3fe418242149d822978664805f0",
+      "date": "2026-11-28",
+      "merchant": "Lowe's",
+      "category": "Mua sắm",
+      "amount": 169.7,
+      "is_anomaly": false
+    },
+    {
+      "id": "0eece6f8382f49648b30d2370b2f89e4",
+      "date": "2026-11-28",
+      "merchant": "Olive Garden",
+      "category": "Ăn uống",
+      "amount": 77.23,
+      "is_anomaly": false
+    },
+    {
+      "id": "c45de068edad4dfdba9f6c701644cfc9",
+      "date": "2026-11-28",
+      "merchant": "Best Buy",
+      "category": "Mua sắm",
+      "amount": 225.45,
+      "is_anomaly": false
+    },
+    {
+      "id": "236b421896ea443db37fcfb2f340286b",
+      "date": "2026-11-28",
+      "merchant": "Subway",
+      "category": "Ăn uống",
+      "amount": 18.47,
+      "is_anomaly": false
+    },
+    {
+      "id": "ff2e41ad61c94246aacc6e0aa94a3f7a",
+      "date": "2026-11-27",
+      "merchant": "Uber",
+      "category": "Di chuyển",
+      "amount": 45.5,
+      "is_anomaly": false
+    },
+    {
+      "id": "66756339869e47548230432149f8148d",
+      "date": "2026-11-27",
+      "merchant": "Whole Foods",
+      "category": "Thực phẩm",
+      "amount": 138.6,
+      "is_anomaly": false
+    },
+    {
+      "id": "ebef552f88524932b1770741555b155c",
+      "date": "2026-11-27",
+      "merchant": "Panera Bread",
+      "category": "Ăn uống",
+      "amount": 16.84,
+      "is_anomaly": false
+    },
+    {
+      "id": "4a432b26280f4b66a0c14246f49c9ac3",
+      "date": "2026-11-26",
+      "merchant": "Best Buy",
+      "category": "Mua sắm",
+      "amount": 205.29,
+      "is_anomaly": false
+    },
+    {
+      "id": "afee659644434445bd93191a7445248f",
+      "date": "2026-11-26",
+      "merchant": "Grubhub",
+      "category": "Ăn uống",
+      "amount": 10.98,
+      "is_anomaly": false
+    }
+  ]
+}
