@@ -16,7 +16,9 @@
   ],
   "payment": {
     "amount_usd": 500.0,
-    "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+    "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day",
+    "date": "2026-11-30",
+    "days_observed_from_payment_date": 7
   },
   "forecast": {
     "method": "xgboost",
@@ -42,6 +44,9 @@
     "no_payment": {
       "balance_after_decision_usd": 1444.26,
       "negative_immediately_after_decision": false,
+      "balance_at_payment_time_usd": 1444.26,
+      "negative_at_payment_time": false,
+      "prob_negative_at_payment_time": 0.0,
       "projected_eod_balance_usd": [
         1249.8,
         910.48,
@@ -87,6 +92,9 @@
     "with_payment": {
       "balance_after_decision_usd": 944.26,
       "negative_immediately_after_decision": false,
+      "balance_at_payment_time_usd": 944.26,
+      "negative_at_payment_time": false,
+      "prob_negative_at_payment_time": 0.0,
       "projected_eod_balance_usd": [
         749.8,
         410.48,
