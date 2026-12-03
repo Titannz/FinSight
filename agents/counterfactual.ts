@@ -39,8 +39,8 @@ export async function findMaxAffordableAmount(
   for (let calls = 1; ; calls++) {
     const raw = await assess(candidate / 100);
     const parsed = parseAi1Result(raw);
-    const recommendation = recommend(parsed, policy);
     if (parsed.status !== "ok") return raw as Missing; // Preserve engine fields outside the projection.
+    const recommendation = recommend(parsed, policy);
     if (recommendation.status !== "ok") throw new Error("Inconsistent recommendation status");
     const amountUsd = parsed.payment.amount_usd;
     if (amountUsd !== candidate / 100) throw new Error("AI 1 returned a different payment amount");

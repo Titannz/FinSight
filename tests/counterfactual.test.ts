@@ -4,6 +4,8 @@ import { parseAi1Result, recommend } from "../agents/decision";
 import ok from "./fixtures/ok.json";
 import missing from "./fixtures/balance_unavailable.json";
 import short from "./fixtures/insufficient_history.json";
+import missingForecast from "./fixtures/artifact_unavailable.json";
+import missingCalibration from "./fixtures/artifact_unavailable_partial_forecast.json";
 
 const policy = { safeIncreasePp: 2, cautionIncreasePp: 10, maxAbsoluteRiskPct: 10 };
 const balance = 10.24;
@@ -58,6 +60,15 @@ describe("findMaxAffordableAmount", () => {
     const assess = vi.fn(async () => raw);
     expect(await findMaxAffordableAmount(assess, policy)).toBe(raw);
     expect(assess).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([missingForecast, missingCalibration])("stops at $reasons.0.code without a recommendation", async raw => {
+    const assess = vi.fn().mockResolvedValue(raw);
+    const requestedAmountUsd = raw.payment.amount_usd;
+    const result = await findMaxAffordableAmount(assess, policy, { requestedAmountUsd });
+    expect(result).toBe(raw);
+    expect(result).not.toHaveProperty("recommendation");
+    expect(assess.mock.calls).toEqual([[requestedAmountUsd]]);
   });
 
   it("returns the best tested amount when the budget runs out", async () => {

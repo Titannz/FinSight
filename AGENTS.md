@@ -48,3 +48,10 @@
 
 - From the repository root, run `npm ci`, `npm test`, and `npm run typecheck`.
 - The Python rules above apply only to `predictive_ai/`.
+
+## decision_ai/ (Python)
+
+- Chạy ví dụ từ thư mục gốc: `python -c "import json; from pathlib import Path; from decision_ai import recommend; print(recommend(json.loads(Path('tests/fixtures/ok.json').read_text(encoding='utf-8'))).message)"`.
+- Kiểm tra riêng AI 2 bằng `python -m pytest -q tests/test_decision_ai_recommend.py tests/test_decision_ai_counterfactual.py`. Kiểm tra toàn repo bằng `python -m pytest -q -ra` và `ruff check .`.
+- Toàn bộ test Python AI 2: `python -m pytest -q tests -k decision_ai`. Demo fixture: `python -m decision_ai.demo`.
+- Đối chiếu bản TypeScript bằng `npm run typecheck` và `npm test`. Nếu Vitest gặp `spawn EPERM`, dùng `npm test -- --pool=threads`.
