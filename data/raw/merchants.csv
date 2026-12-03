@@ -1,0 +1,80 @@
+merchant_id,name,mcc,category,subcategory,amount_mu,amount_sigma,channel,weight
+M00001,Walmart,5411,alimentation,supermarket,72,38,both,1.0
+M00002,Kroger,5411,alimentation,supermarket,64,34,in_store,0.9
+M00003,Costco,5411,alimentation,supermarket,140,70,in_store,0.8
+M00004,Target,5411,alimentation,supermarket,58,32,both,0.9
+M00005,Safeway,5411,alimentation,supermarket,55,28,in_store,0.7
+M00006,Whole Foods,5411,alimentation,supermarket,68,30,both,0.6
+M00007,Trader Joe's,5411,alimentation,supermarket,42,20,in_store,0.7
+M00008,Aldi,5411,alimentation,supermarket,38,18,in_store,0.6
+M00009,7-Eleven,5411,alimentation,convenience,14,8,in_store,0.7
+M00010,Local Bakery,5462,alimentation,bakery,9,4,in_store,0.5
+M00011,McDonald's,5814,restauration,fast_food,11,5,both,1.0
+M00012,Chipotle,5814,restauration,fast_food,13,5,both,0.8
+M00013,Starbucks,5814,restauration,coffee,7,3,both,0.9
+M00014,Chick-fil-A,5814,restauration,fast_food,12,5,both,0.7
+M00015,Subway,5814,restauration,fast_food,10,4,in_store,0.5
+M00016,Panera Bread,5814,restauration,fast_food,14,6,both,0.5
+M00017,Olive Garden,5812,restauration,restaurant,34,14,in_store,0.5
+M00018,Local Diner,5812,restauration,restaurant,24,11,in_store,0.6
+M00019,DoorDash,5812,restauration,delivery,28,12,online,0.9
+M00020,Uber Eats,5812,restauration,delivery,27,12,online,0.7
+M00021,Grubhub,5812,restauration,delivery,26,11,online,0.4
+M00022,Shell,5541,transport,fuel,48,16,in_store,0.9
+M00023,Chevron,5541,transport,fuel,50,17,in_store,0.7
+M00024,ExxonMobil,5541,transport,fuel,49,16,in_store,0.7
+M00025,Costco Gas,5541,transport,fuel,45,15,in_store,0.5
+M00026,Uber,4121,transport,rideshare,18,9,online,0.8
+M00027,Lyft,4121,transport,rideshare,17,9,online,0.6
+M00028,MTA Transit,4111,transport,transit,2.9,0.5,in_store,0.6
+M00029,SpotHero,7523,transport,parking,14,7,both,0.4
+M00030,E-ZPass,4784,transport,tolls,12,7,online,0.5
+M00031,ConEdison,4900,energie,electricity,120,50,online,1.0
+M00032,PG&E,4900,energie,electricity,135,55,online,0.6
+M00033,National Grid,4900,energie,gas,80,35,online,0.6
+M00034,City Water Dept,4900,energie,water,55,22,online,0.5
+M00035,Verizon,4814,telecom,mobile,75,12,online,0.9
+M00036,AT&T,4814,telecom,mobile,70,12,online,0.8
+M00037,T-Mobile,4814,telecom,mobile,60,10,online,0.7
+M00038,Xfinity,4899,telecom,internet_fixe,70,15,online,0.7
+M00039,Netflix,4899,abonnements,streaming_video,15.49,1,online,1.0
+M00040,Spotify,4899,abonnements,streaming_music,11.99,0,online,0.9
+M00041,Disney+,4899,abonnements,streaming_video,13.99,0,online,0.6
+M00042,Hulu,4899,abonnements,streaming_video,17.99,0,online,0.5
+M00043,Amazon Prime,4899,abonnements,streaming_video,14.99,0,online,0.7
+M00044,Apple iCloud+,4899,abonnements,cloud,2.99,0,online,0.6
+M00045,Planet Fitness,7997,abonnements,gym,24.99,2,in_store,0.5
+M00046,Xbox Game Pass,4899,abonnements,gaming,16.99,0,online,0.3
+M00047,NYTimes,5994,abonnements,news,17.0,1,online,0.3
+M00048,Amazon,5942,shopping,ecommerce,42,30,online,1.0
+M00049,Best Buy,5722,shopping,electronics,110,70,both,0.5
+M00050,Apple Store,5732,shopping,electronics,240,190,both,0.4
+M00051,Home Depot,5211,shopping,home_improvement,85,55,both,0.6
+M00052,Lowe's,5211,shopping,home_improvement,80,50,both,0.5
+M00053,IKEA,5712,shopping,home_decor,120,80,both,0.4
+M00054,Nike,5661,shopping,footwear,95,40,both,0.4
+M00055,Macy's,5651,shopping,clothing,62,34,both,0.5
+M00056,H&M,5651,shopping,clothing,45,24,both,0.5
+M00057,Etsy,5699,shopping,ecommerce,34,22,online,0.4
+M00058,eBay,5942,shopping,ecommerce,40,28,online,0.4
+M00059,CVS Pharmacy,5912,sante,pharmacy,22,14,in_store,0.9
+M00060,Walgreens,5912,sante,pharmacy,20,13,in_store,0.7
+M00061,Family Clinic,8011,sante,doctor,45,18,in_store,0.5
+M00062,Dental Associates,8021,sante,dentist,120,70,in_store,0.4
+M00063,LensCrafters,8043,sante,optical,190,110,in_store,0.2
+M00064,Airbnb,7011,voyages,airbnb,210,130,online,0.6
+M00065,Marriott,7011,voyages,hotel,180,100,online,0.5
+M00066,Booking.com,7011,voyages,hotel,165,95,online,0.6
+M00067,Delta Air Lines,4511,voyages,flight,320,180,online,0.5
+M00068,Southwest,4511,voyages,flight,180,110,online,0.5
+M00069,Amtrak,4112,voyages,train,95,55,online,0.3
+M00070,AMC Theatres,7832,voyages,cinema,16,5,in_store,0.5
+M00071,State University,8220,education,tuition,420,120,online,0.2
+M00072,Udemy,8299,education,online_course,18,9,online,0.3
+M00073,Coursera,8299,education,online_course,49,14,online,0.2
+M00074,Adobe,5734,professionnel,software,59.99,0,online,0.3
+M00075,GitHub,5734,professionnel,software,21,0,online,0.2
+M00076,WeWork,6513,professionnel,coworking,350,80,online,0.1
+M00077,IRS,9311,professionnel,taxes,480,260,online,0.5
+M00078,Robinhood,6211,finance,brokerage,300,200,online,0.3
+M00079,Fidelity,6211,finance,brokerage,500,300,online,0.3

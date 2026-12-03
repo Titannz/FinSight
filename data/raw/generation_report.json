@@ -1,0 +1,127 @@
+{
+  "seed": 42,
+  "country": "us",
+  "currency": "USD",
+  "locale_distribution": {
+    "us": 1.0
+  },
+  "window": {
+    "start": "2025-11-30",
+    "end": "2026-11-29"
+  },
+  "counts": {
+    "customers": 2000,
+    "accounts": 5857,
+    "cards": 3603,
+    "subscriptions": 13600,
+    "loans": 650,
+    "merchants": 79,
+    "transactions": 1670033,
+    "foreign_transactions": 0
+  },
+  "foreign_share": 0.0,
+  "target_transactions": 5000000,
+  "elapsed_seconds": 32.34,
+  "formats": [
+    "csv",
+    "parquet"
+  ],
+  "bank_presets": [
+    "retail_mass",
+    "private",
+    "young_neobank",
+    "regional"
+  ],
+  "profile_distribution_observed": {
+    "etudiant": 0.1235,
+    "jeune_actif": 0.1855,
+    "freelance": 0.063,
+    "famille": 0.167,
+    "investisseur": 0.055,
+    "csp_plus": 0.0975,
+    "retraite": 0.0985,
+    "fragile": 0.0485,
+    "cadre": 0.121,
+    "entrepreneur": 0.0405
+  },
+  "profile_distribution_by_preset": {
+    "private": {
+      "cadre": 0.2153,
+      "csp_plus": 0.2918,
+      "entrepreneur": 0.1268,
+      "famille": 0.1087,
+      "investisseur": 0.1811,
+      "retraite": 0.0765
+    },
+    "regional": {
+      "cadre": 0.1592,
+      "csp_plus": 0.0531,
+      "entrepreneur": 0.0163,
+      "etudiant": 0.0673,
+      "famille": 0.1918,
+      "fragile": 0.0714,
+      "freelance": 0.0673,
+      "investisseur": 0.0286,
+      "jeune_actif": 0.1429,
+      "retraite": 0.202
+    },
+    "retail_mass": {
+      "cadre": 0.1088,
+      "csp_plus": 0.0458,
+      "entrepreneur": 0.0191,
+      "etudiant": 0.1298,
+      "famille": 0.292,
+      "fragile": 0.042,
+      "freelance": 0.0439,
+      "investisseur": 0.0115,
+      "jeune_actif": 0.1927,
+      "retraite": 0.1145
+    },
+    "young_neobank": {
+      "etudiant": 0.2986,
+      "famille": 0.0675,
+      "fragile": 0.0818,
+      "freelance": 0.1431,
+      "jeune_actif": 0.409
+    }
+  },
+  "trajectory_stats": {
+    "customers_with_trajectory": 2000,
+    "phases_per_customer_mean": 1.155,
+    "phases_per_customer_max": 2,
+    "customers_with_transition": 309,
+    "deceased_customers": 15,
+    "dormant_customers": 32,
+    "income_std_initial": 3447.02,
+    "income_std_final": 3380.81,
+    "terminal_rejection_fee_tx": 2037,
+    "transition_counts": {
+      "achat_immobilier": 54,
+      "achat_voiture": 46,
+      "naissance": 34,
+      "dormance": 32,
+      "ascension_cadre": 31,
+      "enrichissement": 24,
+      "entree_vie_active": 21,
+      "perte_emploi": 19,
+      "deces": 15,
+      "retour_emploi": 9,
+      "retraite": 7,
+      "mariage": 6,
+      "divorce": 4,
+      "developpement_activite": 4,
+      "ascension_csp": 3
+    }
+  },
+  "files": {
+    "customers": "output/customers.csv",
+    "accounts": "output/accounts.csv",
+    "cards": "output/cards.csv",
+    "subscriptions": "output/subscriptions.csv",
+    "loans": "output/loans.csv",
+    "merchants": "output/merchants.csv",
+    "transactions_csv": "output/transactions.csv",
+    "transactions_parquet": "output/transactions.parquet",
+    "categories": "categories.json"
+  }
+}
