@@ -1,0 +1,41 @@
+{
+  "contract_version": "0.2-proposed",
+  "status": "artifact_unavailable",
+  "reasons": [
+    {
+      "code": "forecast_not_available_as_of",
+      "message": "Training or method selection used outcomes after as_of_date."
+    }
+  ],
+  "account_id": "A",
+  "currency": "USD",
+  "as_of_date": "2026-02-27",
+  "forecast_dates": [
+    "2026-02-28",
+    "2026-03-01",
+    "2026-03-02",
+    "2026-03-03",
+    "2026-03-04",
+    "2026-03-05",
+    "2026-03-06"
+  ],
+  "payment": {
+    "amount_usd": 10.0,
+    "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+  },
+  "forecast": null,
+  "opening_balance": {
+    "value_usd": null,
+    "source": null,
+    "negative": null
+  },
+  "scenarios": null,
+  "risk_change": null,
+  "simulation": null,
+  "evaluation_flags": {
+    "horizon_validated": true,
+    "as_of_weekday_evaluated": false,
+    "forecast_out_of_sample": false,
+    "risk_residuals_precede_as_of": false
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "contract_version": "0.2-proposed",
+  "status": "artifact_unavailable",
+  "reasons": [
+    {
+      "code": "calibration_not_available_as_of",
+      "message": "The residual pool used outcomes after as_of_date."
+    }
+  ],
+  "account_id": "A",
+  "currency": "USD",
+  "as_of_date": "2026-02-27",
+  "forecast_dates": [
+    "2026-02-28",
+    "2026-03-01",
+    "2026-03-02",
+    "2026-03-03",
+    "2026-03-04",
+    "2026-03-05",
+    "2026-03-06"
+  ],
+  "payment": {
+    "amount_usd": 10.0,
+    "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+  },
+  "forecast": {
+    "method": "mean_4_same_weekday",
+    "daily_net_cashflow_usd": [
+      -16.75,
+      -16.5,
+      -17.5,
+      -17.25,
+      -17.0,
+      183.25,
+      -16.5
+    ],
+    "total_7d_net_cashflow_usd": 81.75,
+    "observed_history_days": 58,
+    "required_history_days": 28
+  },
+  "opening_balance": {
+    "value_usd": 100.0,
+    "source": "caller",
+    "negative": false
+  },
+  "scenarios": null,
+  "risk_change": null,
+  "simulation": null,
+  "evaluation_flags": {
+    "horizon_validated": true,
+    "as_of_weekday_evaluated": false,
+    "forecast_out_of_sample": true,
+    "risk_residuals_precede_as_of": false
+  }
+}

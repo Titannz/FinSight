@@ -25,7 +25,8 @@ function flag(fields: JsonObject, key: string): boolean {
 export function parseAi1Result(value: unknown) {
   const raw = object(value);
   const { status } = raw;
-  if (status !== "ok" && status !== "balance_unavailable" && status !== "insufficient_history") {
+  if (status !== "ok" && status !== "balance_unavailable" && status !== "insufficient_history"
+      && status !== "artifact_unavailable") {
     throw new Error(`Unknown AI 1 status: ${String(status)}`);
   }
   if (raw.currency !== "USD") throw new Error("Expected AI 1 currency USD");
@@ -41,6 +42,7 @@ export function parseAi1Result(value: unknown) {
     if (raw.scenarios !== null || raw.risk_change !== null) throw new Error("Expected null risk data");
     const missing = { currency, reasons, scenarios: null, risk_change: null } as const;
     if (status === "balance_unavailable") return { ...missing, status } as const;
+    if (status === "artifact_unavailable") return { ...missing, status } as const;
     const days = numeric(object(raw.forecast), "required_history_days", 1);
     if (!Number.isSafeInteger(days)) throw new Error("Expected whole required_history_days");
     return { ...missing, status, forecast: { required_history_days: days } } as const;
