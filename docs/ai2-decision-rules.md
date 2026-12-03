@@ -35,7 +35,30 @@ Mọi lần gọi phải dùng cùng tài khoản, ngày, số dư, mô hình v�
 
 Kết quả tìm được gồm số tiền và khuyến nghị tiếng Việt từ đúng phản hồi của engine, kèm số lần gọi. Giới hạn mặc định là 20 lần, tính cả lần đầu. Khi hết lượt, `exhausted: true` cho biết số tiền trả về là khoản lớn nhất **đã thử và đạt**. Nếu hết lượt trước khi có khoản nào đạt, hàm trả `call_budget_exhausted`. Hiện bên gọi cung cấp hàm `assess`; SE-1 sẽ nối hàm này với API của AI 1.
 
+## Dùng lớp quyết định Python
+
+Gói `decision_ai` dùng thư viện chuẩn Python. Trong khi nhóm chọn runtime backend, `agents/decision.ts` là bản tham chiếu cho khuyến nghị, `agents/contract.ts` cho kiểm tra đầu vào và `agents/counterfactual.ts` cho tìm kiếm khoản chi. Hai bản dùng chung dữ liệu kiểm thử trong `tests/fixtures/`.
+
+Từ thư mục gốc, chạy ví dụ với fixture hoặc chạy bộ kiểm thử AI 2:
+
+```sh
+python -c "import json; from pathlib import Path; from decision_ai import recommend; print(recommend(json.loads(Path('tests/fixtures/ok.json').read_text(encoding='utf-8'))).message)"
+python -m pytest -q tests/test_decision_ai_recommend.py tests/test_decision_ai_counterfactual.py
+```
+
+Backend có thể gọi `recommend(result)` với dict từ engine. Để tìm khoản chi thay thế, gọi `find_max_affordable_amount(assess, policy, requested_amount_usd=amount)` với hàm đồng bộ `assess(amount_usd)` giữ cố định tài khoản, ngày, số dư, mô hình và seed. Kết quả tìm kiếm giữ các khóa của bản TypeScript, gồm `amountUsd` khi có khoản chi.
+
 ## Câu hỏi mở cho team
+
+## Nhận diện câu hỏi thanh toán trong chat
+
+`decision_ai.intent.parse_payment_question` chuẩn hóa Unicode NFC, dùng từ khóa để nhận diện câu hỏi thanh toán và yêu cầu đúng một số tiền có đơn vị USD, $, đô, đô la, dollar hoặc dollars. Các câu hỏi khác được chuyển cho bộ xử lý chat hiện có. Số tiền thiếu đơn vị, VNĐ, nghìn, k, triệu hoặc nhiều số đều cần hỏi lại bằng USD. Không chuyển đổi từ VNĐ.
+
+Khi có đơn vị USD và số tiền có cả dấu chấm lẫn dấu phẩy, dấu cuối là dấu thập phân nếu theo sau bởi một hoặc hai chữ số, dấu còn lại phân cách hàng nghìn theo nhóm ba chữ số. Ví dụ `1,250.50 USD` và `1.250,50 USD` đều là 1250,50 USD. Với một loại dấu và đúng ba chữ số sau dấu, `1.250 USD` và `1,250 USD` đều là 1250 USD. Nếu thiếu đơn vị, hệ thống hỏi lại bằng USD.
+
+`decision_ai.chat.handle_payment_risk` nhận hàm `assess` và session do caller quản lý. Khi thiếu số dư, session giữ tài khoản, ngày và khoản chi để đánh giá lại với số dư USD do người dùng xác nhận tại cuối ngày D. Một câu hỏi thanh toán mới xóa yêu cầu số dư cũ. Nếu caller không cung cấp số dư, engine tự tra số dư dataset đã đối soát. Khi `ok`, widget `risk` lấy trực tiếp bảy ngày, hai chuỗi số dư và hai xác suất từ engine. Khi `caution` hoặc `avoid`, tìm khoản thay thế và nêu số liệu của lần đánh giá khoản tìm được. Trạng thái thiếu dữ liệu chỉ trả văn bản.
+
+Ánh xạ persona trong `PERSONA_ACCOUNTS`, ngày demo và các trường widget `riskData` là đề xuất [Chưa chốt], chờ SE xác nhận. Caller cần nối hàm `assess` với engine, duy trì session theo người dùng và chuyển riêng `reply`, `widget` qua HTTP.
 
 - Ba ngưỡng `safeIncreasePp` 2 điểm phần trăm, `cautionIncreasePp` 10 điểm phần trăm và `maxAbsoluteRiskPct` 10% đều là PLACEHOLDER, chờ team phê duyệt.
 - Rủi ro tuyệt đối cao chỉ tự dẫn đến `caution`, không tự dẫn đến `avoid`. Ví dụ, rủi ro nền 60% và tăng 1 điểm phần trăm vẫn là `caution` nếu số dư không âm ngay sau thanh toán. Team có muốn thêm ngưỡng `avoid` cho rủi ro tuyệt đối không?
