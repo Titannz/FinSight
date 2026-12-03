@@ -1,4 +1,4 @@
-"""Write sample API responses, one per status, for the UI tests and for AI 2.
+"""Write sample API responses, one per status plus a deferred payment, for the UI and AI 2.
 
 Runs the API in-process with the real engine (default seed) and writes request/response pairs
 to services/api/samples/ and frontend/src/__tests__/fixtures/. Each case must return its
@@ -27,6 +27,16 @@ DEMO_DAY = "2026-11-29"  # J-5 in docs/team-tasks.md and the last observed day
 CASES: dict[str, tuple[dict[str, Any], str]] = {
     "ok": (
         {"account_id": "A00000181", "as_of_date": DEMO_DAY, "payment_amount": 500.0},
+        "ok",
+    ),
+    # Same payment debited on D+4, as AI 1's tests/fixtures/ok_full_payment_date.json (A1-2).
+    "ok_payment_date": (
+        {
+            "account_id": "A00000181",
+            "as_of_date": DEMO_DAY,
+            "payment_amount": 500.0,
+            "payment_date": "2026-12-03",
+        },
         "ok",
     ),
     "ok_caller_balance": (

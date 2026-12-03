@@ -1,8 +1,9 @@
 """Request and response schemas of the payment-risk API.
 
 The response mirrors contract `0.2-proposed` of `assess_payment_risk` (docs/ai1-handoff.md,
-section 8). Every key is always present: values the engine omits or cannot compute are null.
-Money is USD rounded to cents, probabilities are shares in [0, 1].
+section 8), including the optional payment day of A1-2. Every key is always present: values
+the engine omits or cannot compute are null. Money is USD rounded to cents, probabilities are
+shares in [0, 1].
 """
 
 import re
@@ -20,6 +21,11 @@ METHODS: tuple[str, ...] = get_args(Method)
 Status = Literal["ok", "insufficient_history", "balance_unavailable", "artifact_unavailable"]
 STATUSES: tuple[str, ...] = get_args(Status)
 BalanceSource = Literal["caller", "dataset_reconciled_eod"]
+PaymentTiming = Literal[
+    "debited_once_after_close_of_as_of_date_before_first_forecast_day",
+    "debited_once_at_start_of_payment_date_before_its_cashflow",
+]
+PAYMENT_TIMINGS: tuple[str, ...] = get_args(PaymentTiming)
 
 Usd = Annotated[float, Field(allow_inf_nan=False)]
 Probability = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
@@ -55,7 +61,8 @@ class PaymentRiskRequest(BaseModel):
             ge=0,
             le=MAX_ABS_USD,
             allow_inf_nan=False,
-            description="New hypothetical payment in USD, debited once right after D closes.",
+            description="New hypothetical payment in USD, debited once: right after D closes, "
+            "or at the start of payment_date.",
             examples=[500.0],
         ),
     ]
@@ -68,11 +75,18 @@ class PaymentRiskRequest(BaseModel):
     method: Method | None = Field(
         default=None, description="Forecast method; null uses the artifact default."
     )
+    payment_date: date | None = Field(
+        default=None,
+        description="Day the payment is debited, YYYY-MM-DD, from D+1 to D+7: at the start of "
+        "that day, before its cashflow. Null debits it right after D closes (same result as "
+        "D+1). Other days return 400.",
+        examples=[None, "2026-12-03"],
+    )
 
-    @field_validator("as_of_date", mode="before")
+    @field_validator("as_of_date", "payment_date", mode="before")
     @classmethod
     def _calendar_day(cls, value: Any) -> Any:
-        if isinstance(value, date) and not isinstance(value, datetime):
+        if value is None or (isinstance(value, date) and not isinstance(value, datetime)):
             return value
         if isinstance(value, str) and _ISO_DAY.fullmatch(value):
             return value
@@ -90,7 +104,10 @@ class PaymentInfo(BaseModel):
     """The hypothetical payment and when it is debited."""
 
     amount_usd: Usd
-    timing: str
+    timing: PaymentTiming
+    date: date  # debit day: payment_date, or D+1 when the request has none
+    # Forecast days from the debit day to D+7, debit day included (7 = not deferred).
+    days_observed_from_payment_date: Annotated[int, Field(ge=1, le=HORIZON_DAYS)]
 
 
 class Forecast(BaseModel):
@@ -112,10 +129,19 @@ class OpeningBalance(BaseModel):
 
 
 class Scenario(BaseModel):
-    """End-of-day balance projection and shortfall risk of one scenario."""
+    """End-of-day balance projection and shortfall risk of one scenario.
+
+    `*_after_decision` is the balance at the close of D. `*_at_payment_time` is the balance
+    right after the debit (point forecast) and the share of paths below 0 at that moment; for
+    `no_payment` it is the same moment without the debit. Both pairs match when the payment
+    is not deferred.
+    """
 
     balance_after_decision_usd: Usd
     negative_immediately_after_decision: bool
+    balance_at_payment_time_usd: Usd
+    negative_at_payment_time: bool
+    prob_negative_at_payment_time: Probability
     projected_eod_balance_usd: DailyUsd
     projected_any_eod_negative: bool
     prob_any_eod_negative_7d: Probability

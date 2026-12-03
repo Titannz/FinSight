@@ -20,8 +20,10 @@ class RiskEngine(Protocol):
         account_id: str,
         as_of_date: date,
         payment_amount: float,
-        current_balance: float | None,
-        method: str | None,
+        *,
+        current_balance: float | None = None,
+        method: str | None = None,
+        payment_date: date | None = None,
     ) -> dict[str, Any]:
         """Return the `assess_payment_risk` dict; raise `ValueError` for invalid requests."""
         ...
@@ -61,8 +63,10 @@ class PredictiveAiEngine:
         account_id: str,
         as_of_date: date,
         payment_amount: float,
-        current_balance: float | None,
-        method: str | None,
+        *,
+        current_balance: float | None = None,
+        method: str | None = None,
+        payment_date: date | None = None,
     ) -> dict[str, Any]:
         """Run `assess_payment_risk` on the shared context (default seed, 1,000 paths)."""
         return self._assess(
@@ -72,4 +76,5 @@ class PredictiveAiEngine:
             current_balance,
             context=self._context,
             method=method,
+            payment_date=None if payment_date is None else payment_date.isoformat(),
         )

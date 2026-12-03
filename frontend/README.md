@@ -27,6 +27,8 @@ Cách xử lý từng trạng thái:
 
 Ba kịch bản mẫu ứng với `scripts/demo_payment_risk.py`. Kịch bản J-5 là `A00000181`, ngày 29/11/2026, chi 500 USD.
 
+Giao diện chưa gửi `payment_date`, nên khoản chi luôn bị trừ ngay sau ngày D. API đã nhận trường này (xem `services/api/README.md`).
+
 ## Chạy
 
 Cần Node ≥ 22.12. API phải chạy trước (xem `services/api/README.md`).

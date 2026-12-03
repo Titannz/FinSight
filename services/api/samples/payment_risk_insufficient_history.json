@@ -27,7 +27,9 @@
     ],
     "payment": {
       "amount_usd": 500.0,
-      "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+      "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day",
+      "date": "2026-11-30",
+      "days_observed_from_payment_date": 7
     },
     "forecast": {
       "method": "xgboost",

@@ -91,6 +91,7 @@ Kết quả SE (02/12/2026, kiểm tra trên code của `origin/main` cộng ph�
   - Cả 4 `status` (kể cả `artifact_unavailable` mới trên `main`) trả 200.
   - Sai schema và mọi `ValueError` trả 400 với dạng `{"error": {...}}`. Phản hồi không bao giờ chứa NaN.
   - Mẫu thật cho từng trạng thái nằm ở `services/api/samples/`. AI 2 có thể dùng chúng trong lúc chờ A1-4.
+  - 03/12/2026: API nhận `payment_date` (A1-2) và trả đủ các trường mới: `payment.date`, `payment.days_observed_from_payment_date`, và `balance_at_payment_time_usd`, `negative_at_payment_time`, `prob_negative_at_payment_time` trong từng kịch bản. A2-6 có thể gọi qua API hoặc gọi thẳng hàm Python. Mẫu: `services/api/samples/payment_risk_ok_payment_date.json`, trùng `tests/fixtures/ok_full_payment_date.json`. Giao diện chưa gửi `payment_date`.
 - **SE-2:** `frontend/` dùng Vite, React 19, TypeScript và Tailwind, theo quy ước MVC trong spec của Khả Nam.
   - Có 47 test.
   - Đã chạy thử trên Chrome với API thật qua đủ 4 trạng thái. Khi `balance_unavailable`, giao diện yêu cầu nhập số dư.
