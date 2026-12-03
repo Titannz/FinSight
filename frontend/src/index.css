@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+/* Design tokens shared with the FinBot spec (Khả Nam): primary, danger, success, surfaces. */
+@theme {
+  --color-primary: #a50064;
+  --color-primary-hover: #850050;
+  --color-danger: #dc2626;
+  --color-success: #16a34a;
+  --color-surface: #f8fafc;
+  --color-surface-muted: #f1f5f9;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}

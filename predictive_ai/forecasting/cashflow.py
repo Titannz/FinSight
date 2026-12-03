@@ -223,6 +223,7 @@ STATUS_BALANCE_UNAVAILABLE = "balance_unavailable"
 BALANCE_SOURCE_CALLER = "caller"
 BALANCE_SOURCE_DATASET = "dataset_reconciled_eod"
 PAYMENT_TIMING = "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+PAYMENT_TIMING_DEFERRED = "debited_once_at_start_of_payment_date_before_its_cashflow"
 RESIDUAL_POOL_FILE = "residual_pool.parquet"
 RESIDUAL_COLUMNS = [f"r_{h}" for h in range(1, VALIDATED_HORIZON_DAYS + 1)]
 
@@ -347,6 +348,9 @@ def _scenario_json(summary: dict[str, Any], quantiles: tuple[float, ...]) -> dic
     out = {
         "balance_after_decision_usd": _money(summary["balance_after_decision"]),
         "negative_immediately_after_decision": summary["negative_immediately_after_decision"],
+        "balance_at_payment_time_usd": _money(summary["point_balance_at_payment_time"]),
+        "negative_at_payment_time": summary["point_negative_at_payment_time"],
+        "prob_negative_at_payment_time": round(summary["prob_negative_at_payment_time"], 4),
         "projected_eod_balance_usd": [_money(v) for v in summary["point_eod_balance"]],
         "projected_any_eod_negative": summary["point_any_eod_negative"],
         "prob_any_eod_negative_7d": round(summary["prob_any_eod_negative"], 4),
@@ -372,12 +376,15 @@ def assess_payment_risk(
     method: str | None = None,
     n_simulations: int | None = None,
     seed: int | None = None,
+    payment_date: str | pd.Timestamp | None = None,
 ) -> dict[str, Any]:
     """Forecast 7 days of net cashflow and the shortfall risk of one hypothetical payment.
 
     Standing at the close of `as_of_date` (D), forecasts D+1..D+7 from history up to D, then
-    projects end-of-day balances without and with `payment_amount` (USD, debited once right
-    after D, before D+1 cashflow; it must not already be part of the expected cashflow).
+    projects end-of-day balances without and with `payment_amount` (USD, debited once; it
+    must not already be part of the expected cashflow). By default the payment is debited
+    right after D, before D+1 cashflow. `payment_date` (D+1..D+7) defers it to the start of
+    that day, before that day's cashflow; both scenarios keep the same simulated paths.
     `current_balance` is the caller-confirmed balance at the close of D. When omitted, the
     dataset end-of-day balance of D is used only if it reconciles with signed amounts;
     otherwise status is `balance_unavailable` and the forecast is still returned.
@@ -408,6 +415,12 @@ def assess_payment_risk(
     if as_of > last_day:
         raise ValueError(f"as_of_date is after the last observed day {last_day.date()}")
     days = pd.date_range(as_of + pd.Timedelta(days=1), periods=VALIDATED_HORIZON_DAYS)
+    pay_day = days[0] if payment_date is None else pd.Timestamp(payment_date)
+    if pay_day != pay_day.normalize() or pay_day not in days:
+        raise ValueError(
+            f"payment_date must be a calendar day from {days[0].date()} to {days[-1].date()}"
+        )
+    pay_index = int(days.get_loc(pay_day))
     serving = ctx.serving
     # Older artifacts selected the winner and stopping round on the residual-pool weeks.
     selection_end = pd.Timestamp(serving.get("selection_target_end", serving["residual_pool_end"]))
@@ -424,7 +437,12 @@ def assess_payment_risk(
         "currency": DATASET_CURRENCY,
         "as_of_date": as_of.date().isoformat(),
         "forecast_dates": [d.date().isoformat() for d in days],
-        "payment": {"amount_usd": _money(amount), "timing": PAYMENT_TIMING},
+        "payment": {
+            "amount_usd": _money(amount),
+            "timing": PAYMENT_TIMING if pay_index == 0 else PAYMENT_TIMING_DEFERRED,
+            "date": pay_day.date().isoformat(),
+            "days_observed_from_payment_date": VALIDATED_HORIZON_DAYS - pay_index,
+        },
         "forecast": None,
         "opening_balance": {"value_usd": None, "source": None, "negative": None},
         "scenarios": None,
@@ -491,7 +509,8 @@ def assess_payment_risk(
         stratum, vectors = -1, pool[RESIDUAL_COLUMNS].to_numpy()
     sim_seed = int(ctx.seed if seed is None else seed)
     sim = simulate_cashflow_paths(
-        np.asarray(daily), 1.0, _money(opening), amount, n_sims, sim_seed, vectors, ctx.quantiles
+        np.asarray(daily), 1.0, _money(opening), amount, n_sims, sim_seed, vectors,
+        ctx.quantiles, payment_day_index=pay_index,
     )
     result["scenarios"] = {
         "no_payment": _scenario_json(sim["no_payment"], ctx.quantiles),

@@ -23,6 +23,7 @@ def test_package_metadata_and_configs() -> None:
     assert model_cfg["inference"]["device"] == "cpu"
 
 
+@pytest.mark.requires_raw_data
 def test_raw_primary_dataset_exists() -> None:
     """Verify raw transactions parquet file is present without modifying raw data."""
     tx_path = Path(PROJECT_ROOT) / "data" / "raw" / "transactions.parquet"

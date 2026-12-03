@@ -1,0 +1,155 @@
+{
+  "contract_version": "0.2-proposed",
+  "status": "ok",
+  "reasons": [],
+  "account_id": "A00002255",
+  "currency": "USD",
+  "as_of_date": "2026-11-29",
+  "forecast_dates": [
+    "2026-11-30",
+    "2026-12-01",
+    "2026-12-02",
+    "2026-12-03",
+    "2026-12-04",
+    "2026-12-05",
+    "2026-12-06"
+  ],
+  "payment": {
+    "amount_usd": 500.0,
+    "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+  },
+  "forecast": {
+    "method": "xgboost",
+    "daily_net_cashflow_usd": [
+      -193.74,
+      10.27,
+      -424.05,
+      1830.68,
+      -437.71,
+      -578.7,
+      -185.49
+    ],
+    "total_7d_net_cashflow_usd": 21.26,
+    "observed_history_days": 365,
+    "required_history_days": 28
+  },
+  "opening_balance": {
+    "value_usd": 26802.75,
+    "source": "caller",
+    "negative": false
+  },
+  "scenarios": {
+    "no_payment": {
+      "balance_after_decision_usd": 26802.75,
+      "negative_immediately_after_decision": false,
+      "projected_eod_balance_usd": [
+        26609.01,
+        26619.28,
+        26195.23,
+        28025.91,
+        27588.2,
+        27009.5,
+        26824.01
+      ],
+      "projected_any_eod_negative": false,
+      "prob_any_eod_negative_7d": 0.0,
+      "eod_balance_p05_usd": [
+        25824.9,
+        24692.44,
+        22538.41,
+        24300.12,
+        23803.01,
+        23240.28,
+        22504.12
+      ],
+      "eod_balance_p50_usd": [
+        26642.07,
+        26651.38,
+        26218.06,
+        28067.53,
+        27646.82,
+        27070.1,
+        26809.78
+      ],
+      "eod_balance_p95_usd": [
+        27111.67,
+        27238.31,
+        31259.2,
+        32950.55,
+        32500.09,
+        31666.53,
+        34059.75
+      ],
+      "min_eod_balance_7d_p05_usd": 22071.76,
+      "min_eod_balance_7d_p50_usd": 25960.08,
+      "min_eod_balance_7d_p95_usd": 26867.21
+    },
+    "with_payment": {
+      "balance_after_decision_usd": 26302.75,
+      "negative_immediately_after_decision": false,
+      "projected_eod_balance_usd": [
+        26109.01,
+        26119.28,
+        25695.23,
+        27525.91,
+        27088.2,
+        26509.5,
+        26324.01
+      ],
+      "projected_any_eod_negative": false,
+      "prob_any_eod_negative_7d": 0.0,
+      "eod_balance_p05_usd": [
+        25324.9,
+        24192.44,
+        22038.41,
+        23800.12,
+        23303.01,
+        22740.28,
+        22004.12
+      ],
+      "eod_balance_p50_usd": [
+        26142.07,
+        26151.38,
+        25718.06,
+        27567.53,
+        27146.82,
+        26570.1,
+        26309.78
+      ],
+      "eod_balance_p95_usd": [
+        26611.67,
+        26738.31,
+        30759.2,
+        32450.55,
+        32000.09,
+        31166.53,
+        33559.75
+      ],
+      "min_eod_balance_7d_p05_usd": 21571.76,
+      "min_eod_balance_7d_p50_usd": 25460.08,
+      "min_eod_balance_7d_p95_usd": 26367.21
+    }
+  },
+  "risk_change": {
+    "prob_any_eod_negative_7d_increase_pp": 0.0
+  },
+  "simulation": {
+    "n_simulations": 1000,
+    "seed": 42,
+    "sampling": "same resampled 7-day residual vectors for both scenarios",
+    "residual_source": "out-of-sample validation errors (actual - forecast), whole 7-day vectors, stratified by rolling_std_28 deciles",
+    "residual_pool_start": "2026-10-05",
+    "residual_pool_end": "2026-11-01",
+    "scale_feature": "rolling_std_28",
+    "scale_value_usd": 1944.88,
+    "scale_stratum": 9,
+    "n_residual_vectors_in_stratum": 1324,
+    "event": "end-of-day balance < 0 USD on at least one of the 7 forecast days"
+  },
+  "evaluation_flags": {
+    "horizon_validated": true,
+    "as_of_weekday_evaluated": true,
+    "forecast_out_of_sample": true,
+    "risk_residuals_precede_as_of": true
+  }
+}

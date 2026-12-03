@@ -1,12 +1,16 @@
 """Monte Carlo risk simulation for pre-payment financial decision support.
 
 Convention: `current_balance` is the confirmed end-of-day balance of the as-of day D. The
-hypothetical payment is debited once, right after D closes and before any cashflow of D+1.
-Both scenarios use the same simulated cashflow paths, so their difference is the effect of
-the payment alone:
+hypothetical payment is debited once, at the start of forecast day `k = payment_day_index`
+(before that day's cashflow). The default `k = 0` is right after D closes, before any cashflow
+of D+1. Both scenarios use the same simulated cashflow paths, so their difference is the
+effect of the payment alone:
 
     eod_no_payment[s, d]   = current_balance + cumsum(expected + volatility * z_s)[d]
-    eod_with_payment[s, d] = eod_no_payment[s, d] - payment_amount
+    eod_with_payment[s, d] = eod_no_payment[s, d] - payment_amount * (d >= k)
+
+The balance at the payment time is `current_balance` (k = 0) or `eod_no_payment[s, k - 1]`,
+minus the payment in the with-payment scenario.
 
 `z_s` is a whole 7-day row resampled from `residual_vectors` (keeps within-week dependence)
 or, without residuals, i.i.d. standard normal noise.
@@ -38,14 +42,21 @@ def _scenario(
     eod: np.ndarray,
     point_eod: np.ndarray,
     quantiles: tuple[float, ...],
+    point_at_payment: float,
+    paths_at_payment: np.ndarray,
 ) -> dict[str, Any]:
     eod = np.round(eod, 2)
     point_eod = np.round(point_eod, 2)
     balance_after_decision = round(balance_after_decision, 2)
+    point_at_payment = round(float(point_at_payment), 2)
+    paths_at_payment = np.round(paths_at_payment, 2)
     minimum = eod.min(axis=1)
     return {
         "balance_after_decision": float(balance_after_decision),
         "negative_immediately_after_decision": bool(balance_after_decision < 0),
+        "point_balance_at_payment_time": point_at_payment,
+        "point_negative_at_payment_time": bool(point_at_payment < 0),
+        "prob_negative_at_payment_time": float((paths_at_payment < 0).mean()),
         "point_eod_balance": point_eod,
         "point_any_eod_negative": bool((point_eod < 0).any()),
         "prob_any_eod_negative": float((minimum < 0).mean()),
@@ -63,12 +74,14 @@ def simulate_cashflow_paths(
     seed: int = 42,
     residual_vectors: np.ndarray | None = None,
     quantiles: tuple[float, ...] = DEFAULT_QUANTILES,
+    payment_day_index: int = 0,
 ) -> dict[str, Any]:
     """Simulate daily balance paths with and without one payment and summarize the risk.
 
     `expected_cashflow` has one point forecast per day (USD). `volatility` is a scalar or
-    per-day multiplier of the noise (use 1.0 with raw USD residual vectors). Returns the
-    `no_payment` and `with_payment` summaries and `prob_any_eod_negative_increase`
+    per-day multiplier of the noise (use 1.0 with raw USD residual vectors). The payment is
+    debited once at the start of forecast day `payment_day_index` (0 = right after D closes).
+    Returns the `no_payment` and `with_payment` summaries and `prob_any_eod_negative_increase`
     (probability units, not percentage points). Probabilities are shares of paths where at
     least one end-of-day balance is below 0.
     """
@@ -89,6 +102,11 @@ def simulate_cashflow_paths(
         raise ValueError("n_simulations must be >= 1")
     if any(not 0 <= q <= 1 for q in quantiles):
         raise ValueError("quantiles must lie in [0, 1]")
+    if isinstance(payment_day_index, bool) or not isinstance(payment_day_index, (int, np.integer)):
+        raise ValueError("payment_day_index must be an integer")
+    k = int(payment_day_index)
+    if not 0 <= k < horizon:
+        raise ValueError(f"payment_day_index must be in [0, {horizon - 1}]")
 
     balance = round(balance, 2)
     payment = round(payment, 2)
@@ -106,8 +124,15 @@ def simulate_cashflow_paths(
         sampling = "resampled_residual_vectors"
     eod_no = balance + np.cumsum(expected + scale * noise, axis=1)
     point_no = balance + np.cumsum(expected)
-    no_payment = _scenario(balance, eod_no, point_no, quantiles)
-    with_payment = _scenario(balance - payment, eod_no - payment, point_no - payment, quantiles)
+    paid = payment * (np.arange(horizon) >= k)
+    # Balance just before the debit: the confirmed balance, or the end of the previous day.
+    point_pre = balance if k == 0 else point_no[k - 1]
+    paths_pre = np.full(n_simulations, balance) if k == 0 else eod_no[:, k - 1]
+    no_payment = _scenario(balance, eod_no, point_no, quantiles, point_pre, paths_pre)
+    with_payment = _scenario(
+        balance - paid[0], eod_no - paid, point_no - paid, quantiles,
+        point_pre - payment, paths_pre - payment,
+    )
     return {
         "n_simulations": int(n_simulations),
         "seed": int(seed),
@@ -116,6 +141,7 @@ def simulate_cashflow_paths(
         "horizon_days": int(horizon),
         "opening_balance": balance,
         "payment_amount": payment,
+        "payment_day_index": k,
         "opening_balance_negative": bool(balance < 0),
         "no_payment": no_payment,
         "with_payment": with_payment,

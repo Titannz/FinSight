@@ -1,0 +1,48 @@
+{
+  "request": {
+    "account_id": "A00000181",
+    "as_of_date": "2026-10-11",
+    "payment_amount": 500.0
+  },
+  "response": {
+    "contract_version": "0.2-proposed",
+    "status": "artifact_unavailable",
+    "reasons": [
+      {
+        "code": "forecast_not_available_as_of",
+        "message": "Training or method selection used outcomes after as_of_date."
+      }
+    ],
+    "account_id": "A00000181",
+    "currency": "USD",
+    "as_of_date": "2026-10-11",
+    "forecast_dates": [
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18"
+    ],
+    "payment": {
+      "amount_usd": 500.0,
+      "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+    },
+    "forecast": null,
+    "opening_balance": {
+      "value_usd": null,
+      "source": null,
+      "negative": null
+    },
+    "scenarios": null,
+    "risk_change": null,
+    "simulation": null,
+    "evaluation_flags": {
+      "horizon_validated": true,
+      "as_of_weekday_evaluated": true,
+      "forecast_out_of_sample": false,
+      "risk_residuals_precede_as_of": false
+    }
+  }
+}

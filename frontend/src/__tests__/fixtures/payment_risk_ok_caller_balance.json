@@ -1,0 +1,163 @@
+{
+  "request": {
+    "account_id": "A00000001",
+    "as_of_date": "2026-11-22",
+    "payment_amount": 300.0,
+    "current_balance": 1000.0
+  },
+  "response": {
+    "contract_version": "0.2-proposed",
+    "status": "ok",
+    "reasons": [],
+    "account_id": "A00000001",
+    "currency": "USD",
+    "as_of_date": "2026-11-22",
+    "forecast_dates": [
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29"
+    ],
+    "payment": {
+      "amount_usd": 300.0,
+      "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+    },
+    "forecast": {
+      "method": "xgboost",
+      "daily_net_cashflow_usd": [
+        -2.92,
+        -3.67,
+        236.97,
+        211.6,
+        237.8,
+        175.99,
+        -160.76
+      ],
+      "total_7d_net_cashflow_usd": 695.01,
+      "observed_history_days": 358,
+      "required_history_days": 28
+    },
+    "opening_balance": {
+      "value_usd": 1000.0,
+      "source": "caller",
+      "negative": false
+    },
+    "scenarios": {
+      "no_payment": {
+        "balance_after_decision_usd": 1000.0,
+        "negative_immediately_after_decision": false,
+        "projected_eod_balance_usd": [
+          997.08,
+          993.41,
+          1230.38,
+          1441.98,
+          1679.78,
+          1855.77,
+          1695.01
+        ],
+        "projected_any_eod_negative": false,
+        "prob_any_eod_negative_7d": 0.123,
+        "eod_balance_p05_usd": [
+          -474.22,
+          687.35,
+          817.72,
+          1040.13,
+          1292.71,
+          1396.73,
+          1087.13
+        ],
+        "eod_balance_p50_usd": [
+          998.0,
+          997.04,
+          1233.05,
+          1442.18,
+          1676.8,
+          1856.2,
+          1693.93
+        ],
+        "eod_balance_p95_usd": [
+          3009.37,
+          2055.16,
+          1544.84,
+          1789.16,
+          2087.33,
+          2338.98,
+          2531.49
+        ],
+        "min_eod_balance_7d_p05_usd": -474.22,
+        "min_eod_balance_7d_p50_usd": 995.19,
+        "min_eod_balance_7d_p95_usd": 1099.15
+      },
+      "with_payment": {
+        "balance_after_decision_usd": 700.0,
+        "negative_immediately_after_decision": false,
+        "projected_eod_balance_usd": [
+          697.08,
+          693.41,
+          930.38,
+          1141.98,
+          1379.78,
+          1555.77,
+          1395.01
+        ],
+        "projected_any_eod_negative": false,
+        "prob_any_eod_negative_7d": 0.148,
+        "eod_balance_p05_usd": [
+          -774.22,
+          387.35,
+          517.72,
+          740.13,
+          992.71,
+          1096.73,
+          787.13
+        ],
+        "eod_balance_p50_usd": [
+          698.0,
+          697.04,
+          933.05,
+          1142.18,
+          1376.8,
+          1556.2,
+          1393.93
+        ],
+        "eod_balance_p95_usd": [
+          2709.37,
+          1755.16,
+          1244.84,
+          1489.16,
+          1787.33,
+          2038.98,
+          2231.49
+        ],
+        "min_eod_balance_7d_p05_usd": -774.22,
+        "min_eod_balance_7d_p50_usd": 695.19,
+        "min_eod_balance_7d_p95_usd": 799.15
+      }
+    },
+    "risk_change": {
+      "prob_any_eod_negative_7d_increase_pp": 2.5
+    },
+    "simulation": {
+      "n_simulations": 1000,
+      "seed": 42,
+      "sampling": "same resampled 7-day residual vectors for both scenarios",
+      "residual_source": "out-of-sample validation errors (actual - forecast), whole 7-day vectors, stratified by rolling_std_28 deciles",
+      "residual_pool_start": "2026-10-05",
+      "residual_pool_end": "2026-11-01",
+      "scale_feature": "rolling_std_28",
+      "scale_value_usd": 229.29,
+      "scale_stratum": 4,
+      "n_residual_vectors_in_stratum": 1322,
+      "event": "end-of-day balance < 0 USD on at least one of the 7 forecast days"
+    },
+    "evaluation_flags": {
+      "horizon_validated": true,
+      "as_of_weekday_evaluated": true,
+      "forecast_out_of_sample": true,
+      "risk_residuals_precede_as_of": true
+    }
+  }
+}
