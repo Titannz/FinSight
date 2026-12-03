@@ -1,0 +1,19 @@
+{
+  "contract_version": "0.2-proposed",
+  "status": "insufficient_history",
+  "reasons": [{
+    "code": "insufficient_history",
+    "message": "2 observed days before the forecast start; 28 required."
+  }],
+  "account_id": "A00001058",
+  "as_of_date": "2026-11-29",
+  "currency": "USD",
+  "payment": {
+    "amount_usd": 500,
+    "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+  },
+  "forecast": { "method": "xgboost", "observed_history_days": 2, "required_history_days": 28 },
+  "opening_balance": { "value_usd": null, "source": null, "negative": null },
+  "scenarios": null,
+  "risk_change": null
+}

@@ -1,0 +1,19 @@
+{
+  "contract_version": "0.2-proposed",
+  "status": "balance_unavailable",
+  "reasons": [{
+    "code": "balance_not_reconciled",
+    "message": "Recorded end-of-day balance does not match initial balance plus signed amounts (fee rows without balance effect or out-of-order posting). Pass a confirmed current_balance."
+  }],
+  "account_id": "A00000001",
+  "as_of_date": "2026-11-29",
+  "currency": "USD",
+  "payment": {
+    "amount_usd": 500,
+    "timing": "debited_once_after_close_of_as_of_date_before_first_forecast_day"
+  },
+  "forecast": { "method": "xgboost", "total_7d_net_cashflow_usd": -391.65 },
+  "opening_balance": { "value_usd": null, "source": null, "negative": null },
+  "scenarios": null,
+  "risk_change": null
+}
