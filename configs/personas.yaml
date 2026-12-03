@@ -1,0 +1,31 @@
+# Demo personas of the FinBot frontend spec (PR #3), mapped to accounts of the synthetic dataset.
+# Accounts were picked from the data at as_of_date (see docs/persona-profiles.md for the rule).
+as_of_date: "2026-11-29"   # last day with data; balances and "this month" refer to it
+currency: USD              # dataset currency; the frontend spec formats VNĐ (open decision)
+personas:
+  user_01:
+    account_id: A00004913
+    name: Nguyễn Văn A
+    persona_tag: Tiêu dùng cao (Ăn uống/Mua sắm)
+  user_02:
+    account_id: A00000001
+    name: Trần Thị B
+    persona_tag: Cảnh báo giao dịch bất thường
+  user_03:
+    account_id: A00002255
+    name: Lê Văn C
+    persona_tag: Tập trung tiết kiệm
+# Dataset `category` -> Vietnamese label shown by the frontend. Unknown values map to "Khác".
+category_labels:
+  dining: Ăn uống
+  groceries: Thực phẩm
+  shopping: Mua sắm
+  transport: Di chuyển
+  travel: Du lịch
+  health: Sức khỏe
+  housing: Nhà ở
+  utilities: Tiện ích
+  telecom: Viễn thông
+  subscriptions: Đăng ký dịch vụ
+  finance: Tài chính
+  other: Khác

@@ -1,0 +1,134 @@
+{
+  "user_id": "user_03",
+  "name": "Lê Văn C",
+  "persona_tag": "Tập trung tiết kiệm",
+  "account_id": "A00002255",
+  "currency": "USD",
+  "balance": 26802.75,
+  "balance_as_of": "2026-11-29",
+  "balance_source": "bank_recorded_end_of_day",
+  "balance_reconciled": false,
+  "total_spent_this_month": 6581.14,
+  "transactions": [
+    {
+      "id": "d17eb2ffb25c47669498a907a39ffc65",
+      "date": "2026-11-29",
+      "merchant": "7-Eleven",
+      "category": "Thực phẩm",
+      "amount": 10.22,
+      "is_anomaly": false
+    },
+    {
+      "id": "c30c42b44926477e82891f949bfbbd1b",
+      "date": "2026-11-28",
+      "merchant": "State Farm",
+      "category": "Nhà ở",
+      "amount": 44.76,
+      "is_anomaly": false
+    },
+    {
+      "id": "e38fd88ca2764b21a3659b9a7083bce3",
+      "date": "2026-11-28",
+      "merchant": "MTA Transit",
+      "category": "Di chuyển",
+      "amount": 3.41,
+      "is_anomaly": false
+    },
+    {
+      "id": "55343bbb870b46d5a5a72ab8d5bccf35",
+      "date": "2026-11-28",
+      "merchant": "Grubhub",
+      "category": "Ăn uống",
+      "amount": 49.45,
+      "is_anomaly": false
+    },
+    {
+      "id": "32fab423151c489b88b7f1188d7473dc",
+      "date": "2026-11-28",
+      "merchant": "Kroger",
+      "category": "Thực phẩm",
+      "amount": 92.79,
+      "is_anomaly": false
+    },
+    {
+      "id": "aa754bea1fda4923b67b07206d40cfb4",
+      "date": "2026-11-28",
+      "merchant": "Subway",
+      "category": "Ăn uống",
+      "amount": 12.72,
+      "is_anomaly": false
+    },
+    {
+      "id": "b7b66020d74247189c764fd84139fc71",
+      "date": "2026-11-28",
+      "merchant": "Uber Eats",
+      "category": "Ăn uống",
+      "amount": 30.16,
+      "is_anomaly": false
+    },
+    {
+      "id": "08d19266982d4e348aaadfe4a3ad3d21",
+      "date": "2026-11-28",
+      "merchant": "E-ZPass",
+      "category": "Di chuyển",
+      "amount": 28.25,
+      "is_anomaly": false
+    },
+    {
+      "id": "59c89f86073643858ee0ba59e4ea1ef1",
+      "date": "2026-11-27",
+      "merchant": "McDonald's",
+      "category": "Ăn uống",
+      "amount": 13.73,
+      "is_anomaly": false
+    },
+    {
+      "id": "74dac4fe21d6444ab31a3e6aa213b280",
+      "date": "2026-11-27",
+      "merchant": "H&M",
+      "category": "Mua sắm",
+      "amount": 50.88,
+      "is_anomaly": false
+    },
+    {
+      "id": "eb593da00b454db4993a390a221ff16e",
+      "date": "2026-11-27",
+      "merchant": "IKEA",
+      "category": "Mua sắm",
+      "amount": 82.17,
+      "is_anomaly": false
+    },
+    {
+      "id": "fcf9df829bb44359a95437e9905f2ec6",
+      "date": "2026-11-27",
+      "merchant": "DoorDash",
+      "category": "Ăn uống",
+      "amount": 33.71,
+      "is_anomaly": false
+    },
+    {
+      "id": "ac9a6cc474d54c399603a5dca1a9de78",
+      "date": "2026-11-26",
+      "merchant": "Target",
+      "category": "Thực phẩm",
+      "amount": 15.46,
+      "is_anomaly": false
+    },
+    {
+      "id": "bd0be27e5109470e9f573b2de74445f6",
+      "date": "2026-11-26",
+      "merchant": "7-Eleven",
+      "category": "Thực phẩm",
+      "amount": 18.07,
+      "is_anomaly": false
+    },
+    {
+      "id": "00870e4327bf468a801bc4efc9fb4dc0",
+      "date": "2026-11-26",
+      "merchant": "Local Bakery",
+      "category": "Thực phẩm",
+      "amount": 11.63,
+      "is_anomaly": false
+    }
+  ]
+}
