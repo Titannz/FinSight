@@ -15,6 +15,7 @@ from finsight_api.schemas import (
     API_CONTRACT_VERSION,
     HORIZON_DAYS,
     METHODS,
+    PAYMENT_TIMINGS,
     STATUSES,
     PaymentRiskResponse,
 )
@@ -25,6 +26,8 @@ FRONTEND_FIXTURES = REPO_ROOT / "frontend" / "src" / "__tests__" / "fixtures"
 SAMPLES_DIR = REPO_ROOT / "services" / "api" / "samples"
 URL = "/v1/payment-risk"
 VALID = {"account_id": "A00000181", "as_of_date": "2026-11-29", "payment_amount": 500.0}
+# Written by AI 1's scripts/export_contract_fixtures.py: J-5, and J-5 paid on 2026-12-03.
+ENGINE_FIXTURES = ("ok_full.json", "ok_full_payment_date.json")
 
 
 def parse_strict(text: str) -> Any:
@@ -53,11 +56,13 @@ class FakeEngine:
             "horizon_days": HORIZON_DAYS,
         }
 
-    def assess(self, account_id: str, as_of_date: date, payment_amount: float,
-               current_balance: float | None, method: str | None) -> dict[str, Any]:
+    def assess(self, account_id: str, as_of_date: date, payment_amount: float, *,
+               current_balance: float | None = None, method: str | None = None,
+               payment_date: date | None = None) -> dict[str, Any]:
         self.calls.append({"account_id": account_id, "as_of_date": as_of_date,
                            "payment_amount": payment_amount,
-                           "current_balance": current_balance, "method": method})
+                           "current_balance": current_balance, "method": method,
+                           "payment_date": payment_date})
         if account_id == "raises_value_error":
             raise ValueError("as_of_date is after the last observed day 2026-11-29")
         if account_id == "raises_runtime_error":
@@ -110,14 +115,30 @@ def test_every_status_returns_200_unchanged(client, samples, case: str) -> None:
 
 def test_request_is_parsed_and_forwarded(client, engine) -> None:
     body = {"account_id": "  A00000181 ", "as_of_date": "2026-11-29", "payment_amount": 500,
-            "current_balance": -12.5, "method": "mean_4_same_weekday"}
+            "current_balance": -12.5, "method": "mean_4_same_weekday",
+            "payment_date": "2026-12-03"}
     assert client.post(URL, json=body).status_code == 200
     assert engine.calls == [{"account_id": "A00000181", "as_of_date": date(2026, 11, 29),
                              "payment_amount": 500.0, "current_balance": -12.5,
-                             "method": "mean_4_same_weekday"}]
-    assert client.post(URL, json=VALID).status_code == 200
-    assert engine.calls[-1]["current_balance"] is None
-    assert engine.calls[-1]["method"] is None
+                             "method": "mean_4_same_weekday",
+                             "payment_date": date(2026, 12, 3)}]
+    for request in (VALID, {**VALID, "current_balance": None, "method": None,
+                            "payment_date": None}):
+        assert client.post(URL, json=request).status_code == 200
+        assert engine.calls[-1]["current_balance"] is None
+        assert engine.calls[-1]["method"] is None
+        assert engine.calls[-1]["payment_date"] is None
+
+
+def test_engine_fixtures_pass_through_unchanged() -> None:
+    """AI 1's real-engine outputs (scripts/export_contract_fixtures.py) keep every field.
+
+    Runs without data, so CI fails as soon as the engine contract gains a field the API
+    schema does not have yet.
+    """
+    for name in ENGINE_FIXTURES:
+        raw = json.loads((REPO_ROOT / "tests" / "fixtures" / name).read_text("utf-8"))
+        assert PaymentRiskResponse.model_validate(raw).model_dump(mode="json") == raw, name
 
 
 def test_keys_the_engine_omits_are_null(client) -> None:
@@ -147,6 +168,11 @@ def test_engine_value_error_is_400(client) -> None:
         ({"as_of_date": "2026-11-29T00:00:00"}, "as_of_date"),
         ({"as_of_date": 1764374400}, "as_of_date"),
         ({"as_of_date": "2026-02-30"}, "as_of_date"),
+        ({"as_of_date": None}, "as_of_date"),
+        ({"payment_date": "03/12/2026"}, "payment_date"),
+        ({"payment_date": "2026-12-03T09:00:00"}, "payment_date"),
+        ({"payment_date": 20261203}, "payment_date"),
+        ({"payment_date": "2026-02-30"}, "payment_date"),
         ({"payment_amount": -0.01}, "payment_amount"),
         ({"payment_amount": "500"}, "payment_amount"),
         ({"payment_amount": True}, "payment_amount"),
@@ -261,6 +287,7 @@ def test_schema_constants_match_the_engine() -> None:
     known = {baseline.STATUS_OK, baseline.STATUS_INSUFFICIENT_HISTORY,
              cashflow.STATUS_BALANCE_UNAVAILABLE}
     assert known <= set(STATUSES)
+    assert (cashflow.PAYMENT_TIMING, cashflow.PAYMENT_TIMING_DEFERRED) == PAYMENT_TIMINGS
 
 
 def test_frontend_fixtures_are_copies_of_the_samples() -> None:

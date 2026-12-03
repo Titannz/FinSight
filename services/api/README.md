@@ -18,7 +18,7 @@ HTTP API bọc hàm `predictive_ai.forecasting.cashflow.assess_payment_risk` c�
 Request của `POST /v1/payment-risk` dùng đúng các tham số của hàm:
 
 ```json
-{"account_id": "A00000181", "as_of_date": "2026-11-29", "payment_amount": 500, "current_balance": null, "method": null}
+{"account_id": "A00000181", "as_of_date": "2026-11-29", "payment_amount": 500, "current_balance": null, "method": null, "payment_date": null}
 ```
 
 - `account_id`: bắt buộc, 1–64 ký tự, khoảng trắng hai đầu được bỏ.
@@ -26,9 +26,21 @@ Request của `POST /v1/payment-risk` dùng đúng các tham số của hàm:
 - `payment_amount`: bắt buộc, là số (không nhận chuỗi), từ 0 đến 1e12 USD.
 - `current_balance`: tùy chọn, là số. `null` hoặc không gửi thì dùng số dư dataset khi số dư đó đối soát được.
 - `method`: tùy chọn, `null` thì dùng phương pháp mặc định.
+- `payment_date` (A1-2, dùng cho A2-6): tùy chọn, chuỗi `YYYY-MM-DD` từ D+1 đến D+7.
+  - Khoản chi bị trừ đúng một lần, ở đầu ngày đó, trước dòng tiền của ngày đó.
+  - `null` hoặc không gửi thì trừ ngay sau khi D kết thúc. Kết quả giống hệt khi gửi D+1.
+  - Ngày ngoài khoảng trên trả 400, kèm thông báo của engine, ví dụ `payment_date must be a calendar day from 2026-11-30 to 2026-12-06`.
 - Trường lạ bị từ chối, ví dụ gõ nhầm `paymentAmount`.
 
 **Phản hồi 200** là đúng dict của engine, kiểm tra qua schema Pydantic trong `finsight_api/schemas.py`. Mọi khóa luôn có mặt. Khóa nào engine bỏ qua, ví dụ `daily_net_cashflow_usd` khi thiếu lịch sử, có giá trị `null`.
+
+Các trường của ngày trả (ý nghĩa đầy đủ ở `docs/ai1-handoff.md` mục 8):
+- `payment.date`: ngày trừ tiền, là D+1 khi request không có `payment_date`.
+- `payment.days_observed_from_payment_date`: số ngày dự báo tính từ ngày trừ, gồm cả ngày trừ.
+- `payment.timing`: một trong hai giá trị cố định, cho biết khoản chi trừ sau ngày D hay hoãn tới `payment_date`.
+- Trong `scenarios.no_payment` và `.with_payment`: `balance_at_payment_time_usd`, `negative_at_payment_time` và `prob_negative_at_payment_time`.
+  - Khi hoãn, cặp `*_after_decision` vẫn là số dư cuối ngày D, lúc chưa trừ tiền. Tín hiệu “âm ngay sau khi trả” là `negative_at_payment_time` và `prob_negative_at_payment_time`.
+  - Trả càng muộn thì càng ít ngày được quan sát sau khi trả, nên xác suất có ngày âm không bao giờ tăng khi hoãn. So sánh các ngày trả phải xét kèm `days_observed_from_payment_date`.
 
 Mã HTTP:
 
@@ -41,7 +53,14 @@ Mã HTTP:
 
 Mọi lỗi có cùng dạng `{"error": {"code", "message", "details": [{"field", "message"}]}}`. Lỗi kiểm tra dữ liệu vào trả 400 (FastAPI mặc định trả 422). Phản hồi không bao giờ chứa NaN: schema chặn số không hữu hạn, rồi JSON được ghi với `allow_nan=False`.
 
-Mẫu phản hồi thật cho từng `status` nằm trong `samples/` (kèm request). Test API và test giao diện dùng các mẫu này. Sinh lại bằng `python services/api/scripts/export_samples.py`, hoặc thêm `--check` để chỉ so sánh. Script dừng nếu engine trả `status` khác mong đợi. Ví dụ, engine cũ chưa có `artifact_unavailable`.
+Mẫu phản hồi thật nằm trong `samples/` (kèm request): mỗi `status` một mẫu, thêm mẫu J-5 trả ngày 03/12/2026 (`payment_risk_ok_payment_date.json`). Phần phản hồi của mẫu này trùng `tests/fixtures/ok_full_payment_date.json` của AI 1. Test API và test giao diện dùng các mẫu này. Sinh lại bằng `python services/api/scripts/export_samples.py`, hoặc thêm `--check` để chỉ so sánh. Script dừng nếu engine trả `status` khác mong đợi. Ví dụ, engine cũ chưa có `artifact_unavailable`.
+
+Gọi với ngày trả:
+
+```bash
+curl -s -X POST localhost:8000/v1/payment-risk -H 'Content-Type: application/json' \
+    -d '{"account_id":"A00000181","as_of_date":"2026-11-29","payment_amount":500,"payment_date":"2026-12-03"}'
+```
 
 ## Chạy
 
@@ -73,16 +92,18 @@ ruff check .
 ```
 
 - `test_api_contract.py` dùng engine giả trả các mẫu trong `samples/`, nên chạy được cả trong CI không có dữ liệu. Phần này kiểm tra:
-  - Bốn `status` trả 200 và khớp mẫu.
+  - Bốn `status` trả 200 và khớp mẫu. `payment_date` được chuyển đúng cho engine; ngày sai định dạng trả 400.
+  - Fixture engine thật của AI 1 (`tests/fixtures/ok_full*.json`) đi qua schema mà không mất hay đổi trường nào. Nếu engine thêm trường mà schema chưa có, CI báo đỏ ngay, không cần dữ liệu.
   - Các lỗi 400, 404, 405 và 500 có đúng dạng.
   - NaN không lọt ra phản hồi. CORS chỉ bật khi được cấu hình. OpenAPI ghi 400 thay cho 422.
-  - Hằng số của schema khớp engine. Bản copy fixture ở frontend giống hệt `samples/`.
+  - Hằng số của schema (phiên bản, phương pháp, `payment.timing`) khớp engine. Bản copy fixture ở frontend giống hệt `samples/`.
 - `test_api_integration.py` (SE-5) chạy engine thật, cần dữ liệu và artifact. Phần này kiểm tra:
   - 3 tài khoản demo của `scripts/demo_payment_risk.py`.
   - Phản hồi API trùng với lời gọi trực tiếp engine, và schema không bỏ sót trường nào.
   - Cùng request cho JSON giống hệt từng byte, kể cả sau khi nạp lại engine (seed 42).
   - Xác suất không giảm khi số tiền tăng, là tính chất mà A2-3 cần.
   - Số dư do caller truyền mở được phần rủi ro cho tài khoản không đối soát.
+  - `payment_date`: gửi D+1 cho kết quả giống hệt khi không gửi. Trả ngày 03/12 thì đường số dư chỉ thấp hơn 500 USD từ ngày đó, và phản hồi trùng lời gọi trực tiếp engine. Ngày D hoặc D+8 trả 400.
 - Thiếu artifact thì phần integration báo lỗi kèm hướng dẫn. CI đặt `FINSIGHT_ALLOW_MISSING_DATA=1` để bỏ qua có lý do.
 
 ## Độ trễ (SE-5)

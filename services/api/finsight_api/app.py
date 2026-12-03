@@ -169,15 +169,19 @@ def create_app(
     @app.post("/v1/payment-risk", response_model=PaymentRiskResponse,
               responses=ERROR_RESPONSES, tags=["payment-risk"])
     def payment_risk(body: PaymentRiskRequest, request: Request) -> dict[str, Any]:
-        """Forecast D+1..D+7 and compare the shortfall risk without and with the payment."""
+        """Forecast D+1..D+7 and compare the shortfall risk without and with the payment.
+
+        The payment is debited right after D closes, or at the start of `payment_date`.
+        """
         engine = _engine(request)
         try:
             return engine.assess(
                 body.account_id,
                 body.as_of_date,
                 body.payment_amount,
-                body.current_balance,
-                body.method,
+                current_balance=body.current_balance,
+                method=body.method,
+                payment_date=body.payment_date,
             )
         except ValueError as exc:
             raise InvalidRequestError(str(exc)) from exc

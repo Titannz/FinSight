@@ -18,6 +18,7 @@ from finsight_api.settings import Settings
 
 URL = "/v1/payment-risk"
 DEMO_DAY = "2026-11-29"  # last observed day of the dataset (docs/ai1-raw.sha256)
+J5 = {"account_id": "A00000181", "as_of_date": DEMO_DAY, "payment_amount": 500.0}
 # The three cases printed by scripts/demo_payment_risk.py at the last observed day.
 DEMO_CASES = [
     ("A00000181", "ok", "dataset_reconciled_eod"),
@@ -92,11 +93,51 @@ def test_demo_accounts(client, account: str, status: str, source: str | None) ->
 @pytest.mark.parametrize(("account", "status", "source"), DEMO_CASES)
 def test_api_returns_exactly_the_engine_result(client, real_engine, account: str, status: str,
                                                source: str | None) -> None:
-    direct = real_engine.assess(account, date.fromisoformat(DEMO_DAY), 500.0, None, None)
+    direct = real_engine.assess(account, date.fromisoformat(DEMO_DAY), 500.0)
     body = client.post(URL, json={"account_id": account, "as_of_date": DEMO_DAY,
                                   "payment_amount": 500.0}).json()
     assert body == PaymentRiskResponse.model_validate(direct).model_dump(mode="json")
     assert keys(direct) <= keys(body), "the API schema dropped engine fields"
+
+
+def test_default_payment_day_is_the_first_forecast_day(client) -> None:
+    default = client.post(URL, json=J5).json()
+    assert client.post(URL, json={**J5, "payment_date": "2026-11-30"}).json() == default
+    assert default["payment"]["date"] == "2026-11-30"
+    assert default["payment"]["days_observed_from_payment_date"] == 7
+    for scenario in default["scenarios"].values():  # not deferred: both pairs match
+        assert scenario["balance_at_payment_time_usd"] == scenario["balance_after_decision_usd"]
+        assert (scenario["negative_at_payment_time"]
+                == scenario["negative_immediately_after_decision"])
+
+
+def test_payment_date_defers_the_single_debit(client, real_engine) -> None:
+    body = client.post(URL, json={**J5, "payment_date": "2026-12-03"}).json()
+    direct = real_engine.assess("A00000181", date.fromisoformat(DEMO_DAY), 500.0,
+                                payment_date=date(2026, 12, 3))
+    assert body == PaymentRiskResponse.model_validate(direct).model_dump(mode="json")
+    assert keys(direct) <= keys(body), "the API schema dropped engine fields"
+    assert body["payment"] == {
+        "amount_usd": 500.0,
+        "timing": "debited_once_at_start_of_payment_date_before_its_cashflow",
+        "date": "2026-12-03",
+        "days_observed_from_payment_date": 4,
+    }
+    no, paid = body["scenarios"]["no_payment"], body["scenarios"]["with_payment"]
+    k = body["forecast_dates"].index("2026-12-03")
+    gaps = [a - b for a, b in zip(no["projected_eod_balance_usd"],
+                                  paid["projected_eod_balance_usd"], strict=True)]
+    assert gaps == pytest.approx([0.0] * k + [500.0] * (7 - k), abs=0.011)
+    assert paid["balance_after_decision_usd"] == no["balance_after_decision_usd"]
+    assert paid["balance_at_payment_time_usd"] == pytest.approx(
+        no["projected_eod_balance_usd"][k - 1] - 500.0, abs=0.011)
+
+
+@pytest.mark.parametrize("day", ["2026-11-29", "2026-12-07"])
+def test_payment_date_outside_the_forecast_days_is_400(client, day: str) -> None:
+    response = client.post(URL, json={**J5, "payment_date": day})
+    assert response.status_code == 400
+    assert "payment_date" in response.json()["error"]["message"]
 
 
 def test_caller_balance_unlocks_risk_for_unreconciled_account(client) -> None:
