@@ -113,10 +113,10 @@ Kết quả SE (02/12/2026, kiểm tra trên code của `origin/main` cộng ph�
 
 | ID | Ưu tiên | Việc | Phụ thuộc | Tiêu chí nghiệm thu | Trạng thái |
 |---|---|---|---|---|---|
-| A1-1 | P0 | Áp dụng quyết định J-1 đến J-4 vào hợp đồng (ví dụ thêm tham số ngưỡng), giữ tương thích ngược | J-1..J-4 | Test cũ đạt, có test mới cho tham số mới, tài liệu cập nhật | BLOCKED (chờ AI 2) |
-| A1-2 | P1 | Cho phép ngày trả tiền nằm trong 7 ngày dự báo (phục vụ A2-6) | A1-1 | Khoản chi vẫn trừ đúng một lần. Test hai kịch bản dùng cùng các đường mô phỏng | BLOCKED (chờ AI 2) |
-| A1-3 | P1 | Đo hiệu chỉnh rủi ro trên tài khoản rủi ro cao. Cân nhắc refit trên train + validation, và train với origin mọi thứ trong tuần | — | Có số liệu đánh giá trước khi đổi model mặc định | BLOCKED (chờ AI 2) |
-| A1-4 | P1 | Xuất các tệp JSON mẫu cho AI 2 và SE phát triển khi chưa có dữ liệu | — | 3 tệp mẫu ứng với 3 trạng thái, tạo từ chính hàm `assess_payment_risk` | BLOCKED (chờ AI 2) |
+| A1-1 | P0 | Áp dụng quyết định J-1 đến J-4 vào hợp đồng (ví dụ thêm tham số ngưỡng), giữ tương thích ngược | J-1..J-4 | Test cũ đạt, có test mới cho tham số mới, tài liệu cập nhật | BLOCKED (chờ SE chốt J-4) |
+| A1-2 | P1 | Cho phép ngày trả tiền nằm trong 7 ngày dự báo (phục vụ A2-6) | A1-1 | Khoản chi vẫn trừ đúng một lần. Test hai kịch bản dùng cùng các đường mô phỏng | DONE (chờ review) |
+| A1-3 | P1 | Đo hiệu chỉnh rủi ro trên tài khoản rủi ro cao. Cân nhắc refit trên train + validation, và train với origin mọi thứ trong tuần | — | Có số liệu đánh giá trước khi đổi model mặc định | TODO |
+| A1-4 | P1 | Xuất các tệp JSON mẫu cho AI 2 và SE phát triển khi chưa có dữ liệu | — | 3 tệp mẫu ứng với 3 trạng thái, tạo từ chính hàm `assess_payment_risk` | IN_PROGRESS |
 
 ## 7. Thứ tự đề xuất trong 3 ngày
 

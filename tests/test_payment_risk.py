@@ -17,10 +17,14 @@ from predictive_ai.forecasting.cashflow import (
     BALANCE_SOURCE_CALLER,
     BALANCE_SOURCE_DATASET,
     FORECAST_METHODS,
+    PAYMENT_TIMING,
+    PAYMENT_TIMING_DEFERRED,
     RESIDUAL_COLUMNS,
+    RISK_CONTRACT_VERSION,
     STATUS_BALANCE_UNAVAILABLE,
     RiskContext,
     assess_payment_risk,
+    default_risk_context,
     load_forecaster_for_cpu,
 )
 from predictive_ai.models.baseline import (
@@ -493,3 +497,141 @@ def test_non_default_max_bin_applies_to_validation(ctx) -> None:
     model = train_xgboost_model(data, FEATS, TARGET_COL, {**CPU, "max_bin": 64},
                                 eval_df=data, num_boost_round=2)
     assert np.isfinite(model.predict(data)).all()
+
+
+# ---------------------------------------------------------------- payment date (A1-2)
+
+
+def _same(a, b) -> bool:
+    """Deep equality for simulation summaries that contain numpy arrays."""
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+    if isinstance(a, np.ndarray):
+        return np.array_equal(a, b)
+    return a == b
+
+
+def _core(scenario: dict) -> dict:
+    """Scenario fields that must not depend on the payment date."""
+    return {k: v for k, v in scenario.items() if "payment_time" not in k}
+
+
+def test_simulation_deferred_payment_by_hand() -> None:
+    """Zero residuals: the payment hits once, at the start of the chosen forecast day."""
+    flows, zero = [10, -20, 5], np.zeros((1, 3))
+    cases = [(0, [15, -5, 0], 5.0), (1, [25, -5, 0], 15.0), (2, [25, 5, 0], -5.0)]
+    for k, with_eod, at_payment in cases:
+        sim = simulate_cashflow_paths(flows, 1.0, 15.0, 10.0, 20, 1, zero, payment_day_index=k)
+        no, yes = sim["no_payment"], sim["with_payment"]
+        assert sim["payment_day_index"] == k
+        assert no["point_eod_balance"].tolist() == [25, 5, 10]
+        assert yes["point_eod_balance"].tolist() == with_eod
+        assert yes["point_balance_at_payment_time"] == at_payment
+        assert no["point_balance_at_payment_time"] == at_payment + 10
+        assert yes["prob_negative_at_payment_time"] == float(at_payment < 0)
+        assert yes["balance_after_decision"] == (5.0 if k == 0 else 15.0)
+    # Paying at the start of day 3 leaves -5 right after the debit, yet day 3 ends at 0.
+    assert yes["point_negative_at_payment_time"] and not yes["point_any_eod_negative"]
+    assert yes["prob_any_eod_negative"] == 0.0
+
+
+def test_simulation_payment_day_keeps_paths_and_later_never_raises_risk() -> None:
+    """Same draws for every payment day; the debit applies once; later is never riskier."""
+    rng = np.random.default_rng(4)
+    vectors, flows = rng.normal(0, 60, (400, 7)), rng.normal(-15, 20, 7)
+    args = (flows, 1.0, 90.0, 120.0, 1000, 9, vectors)
+    runs = [simulate_cashflow_paths(*args, payment_day_index=k) for k in range(7)]
+    assert _same(simulate_cashflow_paths(*args), runs[0])  # default = right after D
+    for k, run in enumerate(runs):
+        no, yes = run["no_payment"], run["with_payment"]
+        assert _same(_core(no), _core(runs[0]["no_payment"]))
+        diff = no["point_eod_balance"] - yes["point_eod_balance"]
+        assert np.allclose(diff, [0.0] * k + [120.0] * (7 - k), atol=1e-9)
+        for q, values in yes["eod_balance_quantiles"].items():
+            assert np.array_equal(values[:k], no["eod_balance_quantiles"][q][:k])
+    probs = [run["with_payment"]["prob_any_eod_negative"] for run in runs]
+    assert probs == sorted(probs, reverse=True)
+    assert min(probs) >= runs[0]["no_payment"]["prob_any_eod_negative"]
+
+
+@pytest.mark.parametrize("index", [-1, 7, 1.5, True])
+def test_simulation_rejects_bad_payment_day(index) -> None:
+    """Payment day must be an integer index inside the horizon."""
+    with pytest.raises(ValueError, match="payment_day_index"):
+        simulate_cashflow_paths(np.zeros(7), 1.0, 10.0, 1.0, payment_day_index=index)
+
+
+def test_assess_payment_date_defers_debit_once(ctx: RiskContext) -> None:
+    """Default equals D+1; a later date debits once from that day; output stays strict JSON."""
+    default = assess_payment_risk("A", AS_OF, 100.0, context=ctx)
+    explicit = assess_payment_risk("A", AS_OF, 100.0, context=ctx, payment_date="2026-03-02")
+    assert default == explicit
+    assert default["payment"]["timing"] == PAYMENT_TIMING
+    no0 = default["scenarios"]["no_payment"]
+    probs = []
+    for k, day in enumerate(pd.date_range("2026-03-02", periods=7)):
+        out = assess_payment_risk("A", AS_OF, 100.0, context=ctx, payment_date=day)
+        json.dumps(out, allow_nan=False)
+        no, yes = out["scenarios"]["no_payment"], out["scenarios"]["with_payment"]
+        assert out["payment"]["date"] == day.date().isoformat()
+        assert out["payment"]["days_observed_from_payment_date"] == 7 - k
+        assert out["payment"]["timing"] == (PAYMENT_TIMING if k == 0 else PAYMENT_TIMING_DEFERRED)
+        assert _core(no) == _core(no0)
+        diff = np.subtract(no["projected_eod_balance_usd"], yes["projected_eod_balance_usd"])
+        assert np.allclose(diff, [0.0] * k + [100.0] * (7 - k), atol=0.006)
+        assert yes["balance_at_payment_time_usd"] == pytest.approx(
+            no["balance_at_payment_time_usd"] - 100, abs=0.006
+        )
+        expected_after = no["balance_after_decision_usd"] - (100 if k == 0 else 0)
+        assert yes["balance_after_decision_usd"] == pytest.approx(expected_after, abs=0.006)
+        assert 0 <= yes["prob_negative_at_payment_time"] <= 1
+        probs.append(yes["prob_any_eod_negative_7d"])
+    assert probs == sorted(probs, reverse=True)
+
+
+@pytest.mark.parametrize("day", ["2026-03-01", "2026-03-09", "2026-03-03 10:00", "not a date"])
+def test_assess_rejects_payment_date_outside_horizon(ctx: RiskContext, day: str) -> None:
+    """Payment date must be a calendar day in D+1..D+7."""
+    with pytest.raises(ValueError):
+        assess_payment_risk("A", AS_OF, 10.0, context=ctx, payment_date=day)
+
+
+# ---------------------------------------------------------------- real-engine fixtures
+
+FIXTURES_DIR = PROJECT_ROOT / "tests" / "fixtures"
+REAL_FIXTURES = ["ok_full", "ok_full_payment_date"]
+MODEL_META = PROJECT_ROOT / "artifacts" / "models" / "cashflow_forecaster" / METADATA_FILE
+
+
+def _strict_json(name: str) -> dict:
+    def reject(value: str) -> None:
+        raise ValueError(f"non-standard JSON constant {value}")
+
+    text = (FIXTURES_DIR / f"{name}.json").read_text(encoding="utf-8")
+    return json.loads(text, parse_constant=reject)
+
+
+@pytest.mark.parametrize("name", REAL_FIXTURES)
+def test_real_fixtures_are_strict_contract_json(name: str) -> None:
+    """Committed fixtures parse without NaN/Infinity and follow the current contract."""
+    raw = _strict_json(name)
+    assert raw["contract_version"] == RISK_CONTRACT_VERSION and raw["status"] == STATUS_OK
+    assert len(raw["forecast"]["daily_net_cashflow_usd"]) == 7
+    assert raw["payment"]["date"] in raw["forecast_dates"]
+    for scenario in raw["scenarios"].values():
+        assert len(scenario["projected_eod_balance_usd"]) == 7
+        assert len(scenario["eod_balance_p05_usd"]) == 7
+
+
+@pytest.mark.skipif(not MODEL_META.is_file(), reason="run scripts/train_cashflow_model.py first")
+@pytest.mark.parametrize("name", REAL_FIXTURES)
+def test_real_fixtures_match_engine(name: str) -> None:
+    """Fixtures are exactly what the engine returns on the local data and model."""
+    raw = _strict_json(name)
+    opening = raw["opening_balance"]
+    balance = opening["value_usd"] if opening["source"] == BALANCE_SOURCE_CALLER else None
+    out = assess_payment_risk(
+        raw["account_id"], raw["as_of_date"], raw["payment"]["amount_usd"], balance,
+        context=default_risk_context(), payment_date=raw["payment"]["date"],
+    )
+    assert out == raw
